@@ -101,24 +101,31 @@ dialog .row{display:flex;gap:10px;margin-top:12px}
 }
 @media (prefers-reduced-motion:reduce){.track,.card,.toast{transition:none}.card:hover{transform:none}}
 
-/* ניווט מהיר ומתחם משחק הכדורסל */
+/* ניווט מהיר ומתחם משחקים */
 .quicknav{display:flex;gap:10px;flex-wrap:wrap;margin:-8px 0 22px;padding:0}
 .quicknav a{display:inline-flex;align-items:center;gap:7px;padding:9px 15px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--ink);text-decoration:none;font-weight:700;transition:transform .15s,border-color .15s}
 .quicknav a:hover{transform:translateY(-2px);border-color:var(--accent2)}
 .quicknav a:first-child{background:#172b46;color:#fff;border-color:#172b46}
-.court-zone{position:relative;isolation:isolate;overflow:hidden;display:grid;grid-template-columns:1fr auto;align-items:center;gap:20px;margin:0 0 32px;padding:28px 30px;border-radius:24px;color:#fff;background:linear-gradient(115deg,#172b46 0%,#254d73 58%,#df762f 100%);box-shadow:0 14px 34px rgba(20,38,63,.22)}
-.court-zone:before{content:"";position:absolute;z-index:-1;inset:12px;border:2px solid rgba(255,255,255,.17);border-radius:18px;pointer-events:none}
-.court-zone:after{content:"";position:absolute;z-index:-1;width:230px;height:230px;left:26%;top:50%;transform:translate(-50%,-50%);border:2px solid rgba(255,255,255,.13);border-radius:50%;pointer-events:none}
-.court-copy{max-width:570px}
-.court-kicker{display:inline-flex;align-items:center;gap:7px;margin-bottom:8px;padding:5px 11px;border-radius:999px;background:rgba(255,255,255,.15);font-size:.82rem;font-weight:700;letter-spacing:.02em}
-.court-zone h2{margin:0 0 7px;font-size:clamp(1.65rem,4vw,2.35rem);font-weight:800;line-height:1.15}
-.court-zone p{margin:0;color:rgba(255,255,255,.88);font-size:1.02rem}
-.court-cta{display:inline-flex;align-items:center;justify-content:center;gap:9px;margin-top:18px;padding:12px 23px;border:0;border-radius:999px;background:#fff;color:#17365f;text-decoration:none;font-weight:800;font-size:1rem;box-shadow:0 5px 16px rgba(0,0,0,.18);transition:transform .15s,box-shadow .15s}
-.court-cta:hover{transform:translateY(-3px);box-shadow:0 9px 22px rgba(0,0,0,.24)}
-.court-ball{font-size:clamp(4.5rem,11vw,7.5rem);filter:drop-shadow(0 12px 10px rgba(0,0,0,.22));animation:ball-bob 2.8s ease-in-out infinite}
-@keyframes ball-bob{0%,100%{transform:translateY(0) rotate(-8deg)}50%{transform:translateY(-9px) rotate(8deg)}}
-@media(max-width:560px){.court-zone{grid-template-columns:1fr;gap:6px;padding:24px 22px}.court-ball{position:absolute;left:18px;top:15px;font-size:3.6rem;opacity:.8}.court-copy{padding-inline-end:36px}.court-zone p{max-width:32em}.quicknav{margin-top:-5px}}
-@media(prefers-reduced-motion:reduce){.court-ball{animation:none}.quicknav a,.court-cta{transition:none}}
+.games-zone{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:0 0 32px}
+.game-tile{position:relative;isolation:isolate;overflow:hidden;min-height:245px;display:flex;align-items:center;gap:14px;padding:25px 27px;color:#fff;box-shadow:0 12px 28px rgba(20,38,63,.18);clip-path:polygon(0 0,94% 0,100% 13%,100% 100%,6% 100%,0 87%);transition:transform .18s,filter .18s}
+.game-tile:hover{transform:translateY(-3px);filter:saturate(1.08)}
+.game-tile.basketball{background:linear-gradient(125deg,#172b46 0%,#254d73 62%,#df762f 100%)}
+.game-tile.haxball{background:linear-gradient(125deg,#123d3b 0%,#16766e 58%,#38b7a0 100%)}
+.game-tile:before{content:"";position:absolute;z-index:-1;width:190px;height:190px;left:-35px;top:50%;transform:translateY(-50%);border:2px solid rgba(255,255,255,.15);border-radius:50%}
+.game-tile:after{content:"";position:absolute;z-index:-1;inset:11px;border:1px solid rgba(255,255,255,.14);clip-path:polygon(0 0,94% 0,100% 13%,100% 100%,6% 100%,0 87%);pointer-events:none}
+.game-copy{flex:1;min-width:0}
+.game-kicker{display:inline-flex;align-items:center;gap:6px;margin-bottom:8px;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.15);font-size:.78rem;font-weight:700}
+.game-tile h2{margin:0 0 7px;font-size:clamp(1.45rem,3vw,2rem);font-weight:800;line-height:1.15}
+.game-tile p{margin:0;color:rgba(255,255,255,.9);font-size:.96rem}
+.game-cta{display:inline-flex;align-items:center;justify-content:center;gap:8px;margin-top:15px;padding:10px 18px;border-radius:999px;background:#fff;color:#17365f;text-decoration:none;font-weight:800;font-size:.94rem;box-shadow:0 4px 13px rgba(0,0,0,.16);transition:transform .15s,box-shadow .15s;white-space:nowrap}
+.haxball .game-cta{color:#11534e}
+.game-cta:hover{transform:translateY(-2px);box-shadow:0 8px 18px rgba(0,0,0,.22)}
+.game-art{flex:none;font-size:clamp(3.8rem,7vw,5.6rem);filter:drop-shadow(0 9px 8px rgba(0,0,0,.2));animation:game-float 3s ease-in-out infinite}
+.haxball .game-art{animation-delay:-1.2s}
+@keyframes game-float{0%,100%{transform:translateY(0) rotate(-6deg)}50%{transform:translateY(-7px) rotate(6deg)}}
+@media(max-width:650px){.games-zone{grid-template-columns:1fr;gap:12px}.game-tile{min-height:205px;padding:22px 24px}.game-art{font-size:4.5rem}}
+@media(max-width:390px){.game-tile{gap:8px;padding:20px 19px}.game-art{font-size:3.5rem}.game-tile p{font-size:.9rem}}
+@media(prefers-reduced-motion:reduce){.game-art{animation:none}.quicknav a,.game-cta,.game-tile{transition:none}}
 
 </style>
 </head>
@@ -135,18 +142,30 @@ dialog .row{display:flex;gap:10px;margin-top:12px}
   </header>
 
   <nav class="quicknav" aria-label="ניווט מהיר">
-    <a href="#basketball-zone">🏀 מגרש הכדורסל</a>
+    <a href="#games-zone">🎮 מתחם המשחקים</a>
     <a href="#all-tools">🧰 כל הכלים</a>
   </nav>
 
-  <section class="court-zone" id="basketball-zone" aria-labelledby="court-title">
-    <div class="court-copy">
-      <span class="court-kicker">🏀 SINGA COURT · פינת המשחקים</span>
-      <h2 id="court-title">מוכנים לעלות למגרש?</h2>
-      <p>עוצרים לרגע את שגרת בית הספר, לוקחים הפסקה קצרה ונותנים כמה זריקות לסל.</p>
-      <a class="court-cta" href="https://basketball-avp0.onrender.com/" target="_blank" rel="noopener noreferrer">עולים למגרש <span aria-hidden="true">←</span></a>
-    </div>
-    <div class="court-ball" aria-hidden="true">🏀</div>
+  <section class="games-zone" id="games-zone" aria-label="מתחם המשחקים">
+    <article class="game-tile basketball">
+      <div class="game-copy">
+        <span class="game-kicker">🏀 SINGA COURT</span>
+        <h2>מוכנים לעלות למגרש?</h2>
+        <p>עוצרים לרגע את השגרה ונותנים כמה זריקות לסל.</p>
+        <a class="game-cta" href="https://basketball-avp0.onrender.com/" target="_blank" rel="noopener noreferrer">עולים למגרש <span aria-hidden="true">←</span></a>
+      </div>
+      <div class="game-art" aria-hidden="true">🏀</div>
+    </article>
+
+    <article class="game-tile haxball">
+      <div class="game-copy">
+        <span class="game-kicker">⚽ SINGA ARENA</span>
+        <h2>המשחק מתחיל כאן!</h2>
+        <p>נכנסים למגרש, בוחרים קבוצה ומשחקים יחד.</p>
+        <a class="game-cta" href="https://haxballsing.onrender.com/" target="_blank" rel="noopener noreferrer">נכנסים למשחק <span aria-hidden="true">←</span></a>
+      </div>
+      <div class="game-art" aria-hidden="true">⚽</div>
+    </article>
   </section>
 
   <section class="carousel" aria-roledescription="קרוסלה" aria-label="כלים מומלצים">
