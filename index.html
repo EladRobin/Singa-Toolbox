@@ -127,6 +127,27 @@ dialog .row{display:flex;gap:10px;margin-top:12px}
 @media(max-width:390px){.game-tile{gap:8px;padding:20px 19px}.game-art{font-size:3.5rem}.game-tile p{font-size:.9rem}}
 @media(prefers-reduced-motion:reduce){.game-art{animation:none}.quicknav a,.game-cta,.game-tile{transition:none}}
 
+/* כפתור צף – ייעול ושיפור */
+.improve-float{
+  position:fixed;z-index:20;left:22px;bottom:24px;display:flex;align-items:center;gap:11px;
+  max-width:260px;padding:12px 17px 12px 19px;border:1px solid rgba(255,255,255,.75);
+  border-radius:999px;background:linear-gradient(135deg,#176b59,#239b7d);color:#fff;
+  text-decoration:none;box-shadow:0 10px 28px rgba(20,105,83,.28);
+  transition:transform .18s,box-shadow .18s;direction:rtl
+}
+.improve-float:hover{transform:translateY(-3px);box-shadow:0 14px 32px rgba(20,105,83,.35)}
+.improve-float:focus-visible{outline:3px solid var(--accent);outline-offset:4px}
+.improve-float .idea-icon{width:42px;height:42px;flex:none;display:grid;place-items:center;border-radius:50%;background:rgba(255,255,255,.17);font-size:1.45rem}
+.improve-float .idea-copy{display:flex;flex-direction:column;line-height:1.25}
+.improve-float strong{font-size:1rem;font-weight:800}
+.improve-float small{font-size:.78rem;color:rgba(255,255,255,.88);margin-top:3px}
+@media(max-width:600px){
+  .improve-float{left:12px;bottom:calc(14px + env(safe-area-inset-bottom,0px));padding:9px 14px 9px 10px;gap:8px}
+  .improve-float .idea-icon{width:36px;height:36px;font-size:1.2rem}
+  .improve-float strong{font-size:.92rem}
+  .improve-float small{display:none}
+}
+
 </style>
 </head>
 <body>
@@ -199,6 +220,11 @@ dialog .row{display:flex;gap:10px;margin-top:12px}
 </dialog>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+<a class="improve-float" href="https://script.google.com/a/macros/ort.edu.gov.il/s/AKfycbwUvVvXag5aPHTSPvSCKvJOupnWq5cVrp8UypSbIIXLoKmBbWd7UeR16iMtPC7zfFTx/exec" target="_blank" rel="noopener noreferrer" aria-label="פתיחת דף ייעול ושיפור">
+  <span class="idea-icon" aria-hidden="true">💡</span>
+  <span class="idea-copy"><strong>יש לך רעיון לשיפור?</strong><small>נכנסים לדף ייעול ושיפור</small></span>
+</a>
+
 <script>
 /* ============ כאן מתאימים את הדף ============
    title: שם הכלי | desc: הסבר קצר | icon: אימוג'י | cat: קטגוריה
@@ -221,7 +247,8 @@ const TOOLS = [
   { title:"Atlas", desc:"ניהול שטחי הנדל״ן והארגון, כולל חלוקת המשרדים ומעקב אחר העובדים היושבים בכל משרד.", icon:"📚", cat:"אתרים", url:"https://atlas-lmsb.onrender.com/" },
   { title:"Pixel", desc:"כניסה למערכת Pixel.", icon:"🧩", cat:"אתרים", url:"https://pixel-igmi.onrender.com/#" },
   { title:"מת״מ", desc:"דף הבית של האתר. הכניסה דרך חשבון ה-Google של אורט.", icon:"🌐", cat:"אתרים", url:"https://sites.google.com/ort.edu.gov.il/matmortsingalovski/%D7%91%D7%99%D7%AA" },
-  { title:"אישורי כניסה לרכב", desc:"הגשת בקשות לאישור כניסת רכבים לבית הספר.", icon:"🚗", cat:"אישורים", url:"https://guard-duhg.onrender.com/#form" }
+  { title:"אישורי כניסה לרכב", desc:"הגשת בקשות לאישור כניסת רכבים לבית הספר.", icon:"🚗", cat:"אישורים", url:"https://guard-duhg.onrender.com/#form" },
+  { title:"דף ייעול ושיפור", desc:"משתפים רעיונות, הצעות ודרכים לשיפור וייעול העבודה בבית הספר.", icon:"💡", cat:"שיפור וייעול", url:"https://script.google.com/a/macros/ort.edu.gov.il/s/AKfycbwUvVvXag5aPHTSPvSCKvJOupnWq5cVrp8UypSbIIXLoKmBbWd7UeR16iMtPC7zfFTx/exec", featured:false }
 ];
 /* ============================================ */
 
