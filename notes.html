@@ -110,6 +110,10 @@ $("add").addEventListener("click",async()=>{
 });
 
 function renderNotes(snapshot){
+  const active=document.activeElement;
+  const activeCard=active?.closest?.(".note");
+  const focusedId=activeCard?.dataset.note||null;
+  const selection=active?.tagName==="TEXTAREA"?[active.selectionStart,active.selectionEnd]:null;
   const root=$("notes");root.innerHTML="";
   const rows=snapshot.docs.map(d=>({id:d.id,...d.data()}));
   rows.sort((a,b)=>{
@@ -139,6 +143,10 @@ function renderNotes(snapshot){
     const del=document.createElement("button");del.textContent="מחיקה";del.className="delete";
     del.onclick=async()=>{if(!confirm("למחוק את הפתק הזה?"))return;try{await deleteDoc(doc(db,"notes",note.id));}catch(e){status("לא ניתן למחוק: "+e.message,true);}};
     actions.append(done,color,del);card.append(area,actions);root.append(card);
+  }
+  if(focusedId){
+    const restored=root.querySelector('[data-note="'+focusedId+'"] textarea');
+    if(restored){restored.focus();if(selection)restored.setSelectionRange(selection[0],selection[1]);}
   }
 }
 function watchUserNotes(user){
