@@ -31,9 +31,9 @@ button,a{font:inherit}button{cursor:pointer}
 .note-actions button{border:0;border-radius:8px;padding:7px 9px;background:#00000016;color:#172638}
 .note-actions .delete{margin-inline-start:auto}
 #empty{grid-column:1/-1;text-align:center;color:var(--muted);padding:45px 10px;background:var(--surface);border:1px dashed var(--line);border-radius:16px}
-#quickAdd{position:fixed;z-index:20;left:max(22px,env(safe-area-inset-left));bottom:calc(22px + env(safe-area-inset-bottom));width:62px;height:62px;border:0;border-radius:50%;background:linear-gradient(145deg,#1d4e89,#29a9e0);color:#fff;font-size:2rem;line-height:1;box-shadow:0 7px 22px #14263f45;display:grid;place-items:center;transition:transform .15s,box-shadow .15s}
-#quickAdd:hover{transform:translateY(-3px);box-shadow:0 10px 26px #14263f55}#quickAdd:active{transform:scale(.94)}#quickAdd:focus-visible{outline:3px solid #f5b942;outline-offset:4px}
-@media(max-width:560px){#quickAdd{width:58px;height:58px;left:max(16px,env(safe-area-inset-left));bottom:calc(16px + env(safe-area-inset-bottom))}}
+
+
+
 footer{margin-top:28px;text-align:center;color:var(--muted);font-size:.88rem}
 @media(max-width:560px){main{padding:12px 10px 40px}header{padding:14px;border-radius:15px}header h1{font-size:1.2rem}#notes{grid-template-columns:1fr}.note{min-height:175px}.note textarea{min-height:105px}}
 </style>
@@ -60,7 +60,7 @@ footer{margin-top:28px;text-align:center;color:var(--muted);font-size:.88rem}
   </div>
   <div id="notes"></div>
   <div id="empty" hidden>עדיין אין לך פתקים. לחץ על "פתק חדש" כדי להתחיל.</div>
-  <button id="quickAdd" type="button" aria-label="יצירת פתק מהיר" title="פתק חדש">＋</button>
+
 </section>
 <footer>הפתקים פרטיים לחשבון Google המחובר ומסתנכרנים בין המכשירים.</footer>
 </main>
@@ -121,7 +121,7 @@ async function createNote(){
   }catch(error){status("לא ניתן ליצור פתק: "+error.message,true);}
 }
 $("add").addEventListener("click",createNote);
-$("quickAdd").addEventListener("click",createNote);
+
 
 function renderNotes(snapshot){
   const active=document.activeElement;
