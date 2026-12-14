@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1d4e89">
+<title>פתקים אישיים | Singa Toolbox</title>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#f2f6fb;--surface:#fff;--ink:#14263f;--muted:#5a6b84;--line:#d8e2ef;--accent:#1d4e89;--soft:#e3effa}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Heebo,Arial,sans-serif;min-height:100vh}
+main{max-width:1050px;margin:auto;padding:24px 18px 60px}
+header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:16px 20px;margin-bottom:22px;border-radius:20px;color:#fff;background:linear-gradient(135deg,#1d4e89,#29a9e0);box-shadow:0 8px 24px #1d4e8928}
+header h1{font-size:1.45rem;margin:0}header p{margin:2px 0 0;color:#ffffffdf}.spacer{flex:1}
+button,a{font:inherit}button{cursor:pointer}
+.btn{border:0;border-radius:999px;padding:10px 17px;font-weight:700;background:#fff;color:#1d4e89}
+.btn.primary{background:#1d4e89;color:white}.btn.light{background:#ffffff20;color:#fff;border:1px solid #ffffff60}
+#status{padding:14px 16px;margin:14px 0;border-radius:13px;background:var(--surface);border:1px solid var(--line);color:var(--muted)}
+#status.error{color:#a32929;border-color:#e7b8b8;background:#fff7f7}
+#login{max-width:460px;margin:60px auto;text-align:center;padding:28px;background:var(--surface);border:1px solid var(--line);border-radius:20px;box-shadow:0 8px 25px #14263f0c}
+#login h2{margin:0 0 8px}#login p{color:var(--muted)}
+#app[hidden],#login[hidden]{display:none}
+.toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:18px 0}
+.toolbar .hint{color:var(--muted);font-size:.92rem}
+#notes{display:grid;grid-template-columns:repeat(auto-fill,minmax(235px,1fr));gap:15px;align-items:start}
+.note{min-height:205px;padding:13px;border-radius:6px 6px 15px 6px;box-shadow:0 3px 12px #14263f18;display:flex;flex-direction:column;gap:10px}
+.note textarea{width:100%;flex:1;min-height:130px;resize:vertical;border:0;outline:0;background:transparent;color:#172638;font:500 16px/1.55 Heebo,Arial,sans-serif}
+.note.done textarea{text-decoration:line-through;opacity:.58}
+.note-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.note-actions button{border:0;border-radius:8px;padding:7px 9px;background:#00000016;color:#172638}
+.note-actions .delete{margin-inline-start:auto}
+#empty{grid-column:1/-1;text-align:center;color:var(--muted);padding:45px 10px;background:var(--surface);border:1px dashed var(--line);border-radius:16px}
+footer{margin-top:28px;text-align:center;color:var(--muted);font-size:.88rem}
+@media(max-width:560px){main{padding:12px 10px 40px}header{padding:14px;border-radius:15px}header h1{font-size:1.2rem}#notes{grid-template-columns:1fr}.note{min-height:175px}.note textarea{min-height:105px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div><h1>📝 הפתקים האישיים שלי</h1><p>Singa Toolbox · פתקים שמסתנכרנים עם חשבון Google שלך</p></div>
+  <span class="spacer"></span>
+  <a class="btn light" href="https://singa-toolbox.onrender.com/">חזרה ל־Singa Toolbox</a>
+  <button class="btn light" id="signout" hidden>יציאה</button>
+</header>
+<section id="login">
+  <h2>הפתקים שלך, בכל מקום</h2>
+  <p>מתחברים עם חשבון Google הקיים. אין צורך ליצור משתמש או סיסמה חדשים.</p>
+  <button class="btn primary" id="signin">התחברות עם Google</button>
+</section>
+<section id="app" hidden>
+  <div id="status" role="status" aria-live="polite">טוען...</div>
+  <div class="toolbar">
+    <button class="btn primary" id="add">＋ פתק חדש</button>
+    <span class="hint" id="account"></span>
+  </div>
+  <div id="notes"></div>
+  <div id="empty" hidden>עדיין אין לך פתקים. לחץ על "פתק חדש" כדי להתחיל.</div>
+</section>
+<footer>הפתקים פרטיים לחשבון Google המחובר ומסתנכרנים בין המכשירים.</footer>
+</main>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+import { getFirestore, collection, query, where, onSnapshot, addDoc, updateDoc, deleteDoc, doc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDY4ITNl-YaI_gW6qCAuvq_gSIwvJakwMU",
+  authDomain: "notes-45a61.firebaseapp.com",
+  projectId: "notes-45a61",
+  storageBucket: "notes-45a61.firebasestorage.app",
+  messagingSenderId: "137800779813",
+  appId: "1:137800779813:web:26085a36cf23806c0b57cc",
+  measurementId: "G-2KTVJ6XRE6"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+const provider = new GoogleAuthProvider();
+provider.setCustomParameters({ prompt: "select_account" });
+const $ = id => document.getElementById(id);
+const colors = ["#ffe082","#ffb3b3","#b9e4c9","#b9d8ff","#dfc4ff","#ffd0a6"];
+let stopListening = null;
+let currentUser = null;
+
+function status(message, error=false){ $("status").textContent=message; $("status").classList.toggle("error",error); }
+function showLogin(){ $("login").hidden=false; $("app").hidden=true; $("signout").hidden=true; }
+function showApp(user){ $("login").hidden=true; $("app").hidden=false; $("signout").hidden=false; $("account").textContent=user.email||"מחובר לחשבון Google"; }
+
+async function startGoogleLogin(){
+  try{
+    const mobile=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+    if(mobile) await signInWithRedirect(auth,provider);
+    else await signInWithPopup(auth,provider);
+  }catch(error){
+    status("ההתחברות נכשלה: "+(error.message||error.code),true);
+  }
+}
+$("signin").addEventListener("click",startGoogleLogin);
+$("signout").addEventListener("click",async()=>{try{if(stopListening)stopListening();await signOut(auth);}catch(e){status("לא ניתן להתנתק: "+e.message,true);}});
+$("add").addEventListener("click",async()=>{
+  if(!currentUser)return;
+  try{
+    const ref=await addDoc(collection(db,"notes"),{
+      userId:currentUser.uid,text:"",color:colors[Math.floor(Math.random()*colors.length)],
+      done:false,createdAt:serverTimestamp(),updatedAt:serverTimestamp()
+    });
+    setTimeout(()=>{const el=document.querySelector('[data-note="'+ref.id+'"] textarea');if(el)el.focus();},50);
+  }catch(error){status("לא ניתן ליצור פתק: "+error.message,true);}
+});
+
+function renderNotes(snapshot){
+  const root=$("notes");root.innerHTML="";
+  const rows=snapshot.docs.map(d=>({id:d.id,...d.data()}));
+  rows.sort((a,b)=>{
+    const av=a.updatedAt?.toMillis?.()||0,bv=b.updatedAt?.toMillis?.()||0;
+    return bv-av;
+  });
+  $("empty").hidden=rows.length>0;
+  for(const note of rows){
+    const card=document.createElement("article");card.className="note";card.dataset.note=note.id;
+    card.style.background=note.color||colors[0];
+    if(note.done)card.classList.add("done");
+    const area=document.createElement("textarea");area.placeholder="כתוב כאן את הפתק...";area.value=note.text||"";area.setAttribute("aria-label","תוכן הפתק");
+    let saveTimer;
+    area.addEventListener("input",()=>{
+      clearTimeout(saveTimer);
+      status("שומר שינויים...");
+      saveTimer=setTimeout(async()=>{
+        try{await updateDoc(doc(db,"notes",note.id),{text:area.value,updatedAt:serverTimestamp()});status("כל השינויים נשמרו.");}
+        catch(error){status("השמירה נכשלה: "+error.message,true);}
+      },500);
+    });
+    const actions=document.createElement("div");actions.className="note-actions";
+    const done=document.createElement("button");done.textContent=note.done?"ביטול סימון":"✓ בוצע";
+    done.onclick=async()=>{try{await updateDoc(doc(db,"notes",note.id),{done:!note.done,updatedAt:serverTimestamp()});}catch(e){status("לא ניתן לעדכן: "+e.message,true);}};
+    const color=document.createElement("button");color.textContent="🎨 צבע";
+    color.onclick=async()=>{const i=colors.indexOf(note.color);const next=colors[(i+1+colors.length)%colors.length];try{await updateDoc(doc(db,"notes",note.id),{color:next,updatedAt:serverTimestamp()});}catch(e){status("לא ניתן לשנות צבע: "+e.message,true);}};
+    const del=document.createElement("button");del.textContent="מחיקה";del.className="delete";
+    del.onclick=async()=>{if(!confirm("למחוק את הפתק הזה?"))return;try{await deleteDoc(doc(db,"notes",note.id));}catch(e){status("לא ניתן למחוק: "+e.message,true);}};
+    actions.append(done,color,del);card.append(area,actions);root.append(card);
+  }
+}
+function watchUserNotes(user){
+  if(stopListening)stopListening();
+  const q=query(collection(db,"notes"),where("userId","==",user.uid));
+  stopListening=onSnapshot(q,renderNotes,error=>status("לא ניתן לטעון פתקים: "+error.message,true));
+  status("הפתקים שלך מסונכרנים בזמן אמת.");
+}
+
+getRedirectResult(auth).catch(error=>status("ההתחברות נכשלה: "+error.message,true));
+onAuthStateChanged(auth,user=>{
+  currentUser=user;
+  if(!user){if(stopListening){stopListening();stopListening=null;}showLogin();return;}
+  showApp(user);watchUserNotes(user);
+});
+</script>
+</body>
+</html>
