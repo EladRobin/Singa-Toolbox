@@ -155,6 +155,30 @@ dialog .row{display:flex;gap:10px;margin-top:12px}
   .improve-float small{display:none}
 }
 
+
+/* פתקים מהירים בדף הראשי */
+.quick-notes{margin:0 0 34px;padding:20px;background:var(--surface);border:1px solid var(--line);border-radius:20px;box-shadow:0 5px 18px rgba(20,38,63,.06)}
+.quick-notes-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.quick-notes-head h2{margin:0}
+.quick-note-tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.quick-note-btn{font:inherit;font-weight:700;border:0;border-radius:999px;padding:9px 15px;background:var(--accent);color:var(--accent-ink);cursor:pointer}
+.quick-note-btn.secondary{background:var(--soft);color:var(--accent)}
+.quick-note-login{color:var(--muted);font-size:.93rem;margin:0 0 12px}
+.quick-note-editor{display:none;margin:0 0 14px}
+.quick-note-editor.open{display:block}
+.quick-note-editor textarea{display:block;width:100%;min-height:90px;resize:vertical;padding:12px 14px;border:1px solid var(--line);border-radius:13px;background:var(--bg);color:var(--ink);font:inherit}
+.quick-note-editor .actions{display:flex;gap:8px;margin-top:8px}
+.quick-note-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+.quick-note-card{min-height:120px;padding:14px;border-radius:7px 7px 14px 7px;display:flex;flex-direction:column;gap:10px;box-shadow:0 3px 10px #14263f16;color:#172638}
+.quick-note-card p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;flex:1}
+.quick-note-card.done p{text-decoration:line-through;opacity:.6}
+.quick-note-card .actions{display:flex;gap:6px;flex-wrap:wrap}
+.quick-note-card button{font:inherit;font-size:.83rem;border:0;border-radius:8px;padding:5px 9px;background:#00000016;color:#172638;cursor:pointer}
+.quick-note-card button.delete{margin-inline-start:auto}
+.quick-note-empty{color:var(--muted);padding:18px 4px;text-align:center}
+.quick-note-status{color:var(--muted);font-size:.88rem;margin:10px 0 0}
+@media(max-width:520px){.quick-notes{padding:15px}.quick-note-grid{grid-template-columns:1fr}}
+
 </style>
 </head>
 <body>
@@ -197,6 +221,24 @@ dialog .row{display:flex;gap:10px;margin-top:12px}
     </article>
   </section>
 
+
+  <section class="quick-notes" id="quick-notes" aria-label="פתקים מהירים">
+    <div class="quick-notes-head">
+      <h2>📝 הפתקים המהירים שלי</h2>
+      <div class="quick-note-tools">
+        <button class="quick-note-btn" id="quickAdd" type="button">＋ פתק מהיר</button>
+        <button class="quick-note-btn secondary" id="quickLogin" type="button">התחברות עם Google</button>
+      </div>
+    </div>
+    <p class="quick-note-login" id="quickLoginHint">התחבר עם חשבון Google כדי לראות ולשמור את הפתקים האישיים שלך.</p>
+    <div class="quick-note-editor" id="quickEditor">
+      <textarea id="quickText" maxlength="3000" placeholder="מה חשוב לך לזכור?"></textarea>
+      <div class="actions"><button class="quick-note-btn" id="quickSave" type="button">שמירת פתק</button><button class="quick-note-btn secondary" id="quickCancel" type="button">ביטול</button></div>
+    </div>
+    <div class="quick-note-grid" id="quickNotesList"></div>
+    <p class="quick-note-status" id="quickStatus" role="status" aria-live="polite"></p>
+  </section>
+
   <section class="carousel" aria-roledescription="קרוסלה" aria-label="כלים מומלצים">
     <div class="viewport" id="viewport" tabindex="0"><div class="track" id="track" dir="rtl"></div></div>
     <button class="pause" id="pause" type="button" aria-label="השהיית הקרוסלה">⏸</button>
@@ -229,7 +271,7 @@ dialog .row{display:flex;gap:10px;margin-top:12px}
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <div class="float-actions" aria-label="קיצורי דרך">
-  <a class="notes-float" href="notes.html" aria-label="פתיחת הפתקים האישיים"><span class="note-icon" aria-hidden="true">📝</span><span>פתק מהיר</span></a>
+  <a class="notes-float" href="#quick-notes" aria-label="מעבר לפתקים המהירים"><span class="note-icon" aria-hidden="true">📝</span><span>פתק מהיר</span></a>
   <a class="improve-float" href="https://script.google.com/macros/s/AKfycbwUvVvXag5aPHTSPvSCKvJOupnWq5cVrp8UypSbIIXLoKmBbWd7UeR16iMtPC7zfFTx/exec" target="_blank" rel="noopener noreferrer" aria-label="פתיחת דף ייעול ושיפור">
     <span class="idea-icon" aria-hidden="true">💡</span><span class="idea-copy"><strong>יש לך רעיון לשיפור?</strong><small>נכנסים לדף ייעול ושיפור</small></span>
   </a>
@@ -424,5 +466,107 @@ try{
 $("inst").onclick=()=>$("instDlg").showModal();
 $("instClose").onclick=()=>$("instDlg").close();
 </script>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+import { getFirestore, collection, query, where, onSnapshot, addDoc, updateDoc, deleteDoc, doc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+
+const quickFirebaseConfig = {
+  apiKey: "AIzaSyDY4ITNl-YaI_gW6qCAuvq_gSIwvJakwMU",
+  authDomain: "notes-45a61.firebaseapp.com",
+  projectId: "notes-45a61",
+  storageBucket: "notes-45a61.firebasestorage.app",
+  messagingSenderId: "137800779813",
+  appId: "1:137800779813:web:26085a36cf23806c0b57cc",
+  measurementId: "G-2KTVJ6XRE6"
+};
+const quickApp = initializeApp(quickFirebaseConfig, "SingaQuickNotes");
+const quickAuth = getAuth(quickApp);
+const quickDb = getFirestore(quickApp);
+const quickProvider = new GoogleAuthProvider();
+quickProvider.setCustomParameters({prompt:"select_account"});
+const qel = id => document.getElementById(id);
+const quickColors = ["#ffe082","#ffb3b3","#b9e4c9","#b9d8ff","#dfc4ff","#ffd0a6"];
+let quickUser = null, quickStop = null, editingQuickId = null, quickRows = [];
+
+function quickMessage(message, error=false){
+  qel("quickStatus").textContent=message;
+  qel("quickStatus").style.color=error?"#b42318":"";
+}
+function quickEditor(open, note=null){
+  editingQuickId=note?.id||null;
+  qel("quickText").value=note?.text||"";
+  qel("quickEditor").classList.toggle("open",open);
+  if(open) qel("quickText").focus();
+}
+qel("quickLogin").addEventListener("click",async()=>{
+  try{
+    quickMessage("מעביר להתחברות עם Google...");
+    await setPersistence(quickAuth,browserLocalPersistence);
+    await signInWithPopup(quickAuth,quickProvider);
+  }catch(e){quickMessage("ההתחברות נכשלה: "+(e.message||e.code),true);}
+});
+qel("quickAdd").addEventListener("click",()=>{
+  if(!quickUser){qel("quickLogin").click();return;}
+  quickEditor(true);
+});
+qel("quickCancel").addEventListener("click",()=>quickEditor(false));
+qel("quickSave").addEventListener("click",async()=>{
+  if(!quickUser)return;
+  const value=qel("quickText").value.trim();
+  if(!value){quickMessage("כתוב משהו בפתק לפני השמירה.",true);return;}
+  try{
+    qel("quickSave").disabled=true;
+    if(editingQuickId){
+      await updateDoc(doc(quickDb,"notes",editingQuickId),{text:value,updatedAt:serverTimestamp()});
+      quickMessage("הפתק עודכן.");
+    }else{
+      await addDoc(collection(quickDb,"notes"),{
+        userId:quickUser.uid,text:value,color:quickColors[Math.floor(Math.random()*quickColors.length)],
+        done:false,source:"quick",createdAt:serverTimestamp(),updatedAt:serverTimestamp()
+      });
+      quickMessage("הפתק נשמר בהצלחה.");
+    }
+    quickEditor(false);
+  }catch(e){quickMessage("לא ניתן לשמור את הפתק: "+e.message,true);}
+  finally{qel("quickSave").disabled=false;}
+});
+function renderQuickNotes(snapshot){
+  quickRows=snapshot.docs.map(d=>({id:d.id,...d.data()}));
+  quickRows.sort((a,b)=>(b.updatedAt?.toMillis?.()||0)-(a.updatedAt?.toMillis?.()||0));
+  const root=qel("quickNotesList");root.innerHTML="";
+  if(!quickRows.length){
+    root.innerHTML='<div class="quick-note-empty">עדיין אין פתקים מהירים. לחץ על „＋ פתק מהיר” כדי ליצור את הראשון.</div>';
+    return;
+  }
+  for(const note of quickRows){
+    const card=document.createElement("article");
+    card.className="quick-note-card"+(note.done?" done":"");
+    card.style.background=note.color||quickColors[0];
+    const body=document.createElement("p");body.textContent=note.text||"";
+    const actions=document.createElement("div");actions.className="actions";
+    const edit=document.createElement("button");edit.textContent="עריכה";
+    edit.onclick=()=>quickEditor(true,note);
+    const done=document.createElement("button");done.textContent=note.done?"ביטול בוצע":"✓ בוצע";
+    done.onclick=async()=>{try{await updateDoc(doc(quickDb,"notes",note.id),{done:!note.done,updatedAt:serverTimestamp()});}catch(e){quickMessage("לא ניתן לעדכן: "+e.message,true);}};
+    const del=document.createElement("button");del.textContent="מחיקה";del.className="delete";
+    del.onclick=async()=>{if(!confirm("למחוק את הפתק המהיר?"))return;try{await deleteDoc(doc(quickDb,"notes",note.id));}catch(e){quickMessage("לא ניתן למחוק: "+e.message,true);}};
+    actions.append(edit,done,del);card.append(body,actions);root.append(card);
+  }
+}
+onAuthStateChanged(quickAuth,user=>{
+  quickUser=user;
+  qel("quickLogin").hidden=!!user;
+  qel("quickLoginHint").textContent=user?"מחובר: "+(user.email||"חשבון Google")+" · מוצגים כאן רק פתקים מהירים.":"התחבר עם חשבון Google כדי לראות ולשמור את הפתקים האישיים שלך.";
+  if(quickStop){quickStop();quickStop=null;}
+  qel("quickNotesList").innerHTML="";
+  if(!user){quickEditor(false);qel("quickLoginHint").hidden=false;return;}
+  qel("quickLoginHint").hidden=false;
+  const quickQuery=query(collection(quickDb,"notes"),where("userId","==",user.uid),where("source","==","quick"));
+  quickStop=onSnapshot(quickQuery,renderQuickNotes,error=>quickMessage("לא ניתן לטעון פתקים: "+error.message,true));
+});
+</script>
+
 </body>
 </html>
