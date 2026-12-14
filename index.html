@@ -164,11 +164,16 @@ dialog .row{display:flex;gap:10px;margin-top:12px}
 .calendar-btn{font:inherit;font-weight:700;border:0;border-radius:999px;padding:9px 15px;background:var(--accent);color:var(--accent-ink);cursor:pointer}
 .calendar-btn.secondary{background:var(--soft);color:var(--accent)}
 .calendar-status{color:var(--muted);font-size:.9rem;margin:8px 0}
+.calendar-day-nav{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:14px 0;padding:11px;border:1px solid var(--line);border-radius:14px;background:var(--bg)}
+.calendar-day-nav .calendar-btn{padding:8px 13px}
+.calendar-day-center{display:flex;align-items:center;gap:9px;flex:1;justify-content:center;min-width:190px}
+.calendar-day-center input{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:7px 9px;max-width:155px}
+.calendar-day-label{font-weight:800;color:var(--ink);text-align:center}
 .calendar-list{display:grid;gap:9px}.calendar-event{display:flex;gap:13px;align-items:flex-start;padding:13px;border:1px solid var(--line);border-radius:13px;background:var(--bg)}
-.calendar-date{flex:none;min-width:64px;text-align:center;padding:7px;border-radius:10px;background:var(--soft);color:var(--accent);font-weight:800}
+.calendar-date{flex:none;min-width:72px;text-align:center;padding:8px;border-radius:10px;background:var(--soft);color:var(--accent);font-weight:800}
 .calendar-date small{display:block;font-size:.75rem;font-weight:500}.calendar-event-main{min-width:0;flex:1}.calendar-event-title{font-weight:800;overflow-wrap:anywhere}.calendar-event-meta,.calendar-reminder{color:var(--muted);font-size:.87rem}.calendar-event a{color:var(--accent);font-weight:700;text-decoration:none}
-.calendar-empty{color:var(--muted);padding:18px 4px;text-align:center}
-@media(max-width:520px){.calendar-panel{padding:15px}.calendar-event{gap:9px}.calendar-date{min-width:55px}}
+.calendar-empty{color:var(--muted);padding:22px 4px;text-align:center}
+@media(max-width:520px){.calendar-panel{padding:15px}.calendar-event{gap:9px}.calendar-date{min-width:62px}.calendar-day-nav{justify-content:center}.calendar-day-center{order:-1;flex-basis:100%}}
 
 /* פתקים מהירים בדף הראשי */
 .quick-notes{margin:0 0 34px;padding:20px;background:var(--surface);border:1px solid var(--line);border-radius:20px;box-shadow:0 5px 18px rgba(20,38,63,.06)}
@@ -260,7 +265,16 @@ dialog .row{display:flex;gap:10px;margin-top:12px}
       <button class="calendar-btn" id="calendarConnect" type="button">חיבור ליומן Google</button>
       <button class="calendar-btn secondary" id="calendarRefresh" type="button" hidden>רענון</button>
     </div></div>
-    <p class="calendar-status" id="calendarStatus" role="status" aria-live="polite">חבר את חשבון Google כדי להציג כאן את האירועים הקרובים שלך. ההרשאה היא לצפייה בלבד.</p>
+    <p class="calendar-status" id="calendarStatus" role="status" aria-live="polite">חבר את חשבון Google כדי להציג את אירועי היום. ההרשאה היא לצפייה בלבד.</p>
+    <div class="calendar-day-nav" aria-label="בחירת יום ביומן">
+      <button class="calendar-btn secondary" id="calendarPrev" type="button" aria-label="היום הקודם">‹ יום קודם</button>
+      <div class="calendar-day-center">
+        <span class="calendar-day-label" id="calendarDayLabel">היום</span>
+        <input id="calendarDate" type="date" aria-label="בחירת תאריך">
+      </div>
+      <button class="calendar-btn secondary" id="calendarToday" type="button">היום</button>
+      <button class="calendar-btn secondary" id="calendarNext" type="button" aria-label="היום הבא">יום הבא ›</button>
+    </div>
     <div class="calendar-list" id="calendarEvents"></div>
   </section>
 
@@ -619,15 +633,26 @@ const calendarProvider=new GoogleAuthProvider();
 calendarProvider.addScope("https://www.googleapis.com/auth/calendar.events.readonly");
 calendarProvider.setCustomParameters({prompt:"consent select_account"});
 function calendarStatus(message,isError=false){const el=calEl("calendarStatus");el.textContent=message;el.style.color=isError?"#b42318":"";}
-function calendarDateParts(value,allDay=false){const d=new Date(value);return {day:allDay?value.slice(8,10):new Intl.DateTimeFormat("he-IL",{day:"2-digit"}).format(d),month:allDay?value.slice(5,7):new Intl.DateTimeFormat("he-IL",{month:"short"}).format(d)};}
+function localDateKey(date){const y=date.getFullYear();const m=String(date.getMonth()+1).padStart(2,"0");const d=String(date.getDate()).padStart(2,"0");return y+"-"+m+"-"+d;}
+function parseLocalDate(value){const [y,m,d]=value.split("-").map(Number);return new Date(y,m-1,d,0,0,0,0);}
+function formatDateLabel(value){const d=parseLocalDate(value);return new Intl.DateTimeFormat("he-IL",{weekday:"long",day:"numeric",month:"long",year:"numeric"}).format(d);}
+function setCalendarDay(value){calEl("calendarDate").value=value;calEl("calendarDayLabel").textContent=value===localDateKey(new Date())?"היום · "+formatDateLabel(value):formatDateLabel(value);if(calendarAccessToken)loadCalendar();}
+function shiftCalendarDay(amount){const d=parseLocalDate(calEl("calendarDate").value||localDateKey(new Date()));d.setDate(d.getDate()+amount);setCalendarDay(localDateKey(d));}
 function calendarTime(event){if(event.start?.date)return "כל היום";const start=new Date(event.start.dateTime);const end=new Date(event.end.dateTime);const f=new Intl.DateTimeFormat("he-IL",{hour:"2-digit",minute:"2-digit"});return f.format(start)+"–"+f.format(end);}
-function renderCalendarEvents(events){const root=calEl("calendarEvents");root.replaceChildren();if(!events.length){const empty=document.createElement("div");empty.className="calendar-empty";empty.textContent="אין אירועים קרובים בטווח שנבדק.";root.append(empty);return;}
- for(const event of events){const item=document.createElement("article");item.className="calendar-event";const date=document.createElement("div");date.className="calendar-date";const startValue=event.start?.dateTime||event.start?.date||"";const parts=calendarDateParts(startValue,!!event.start?.date);date.textContent=parts.day;const month=document.createElement("small");month.textContent=parts.month;date.append(month);const main=document.createElement("div");main.className="calendar-event-main";const title=document.createElement("div");title.className="calendar-event-title";title.textContent=event.summary||"אירוע ללא כותרת";const meta=document.createElement("div");meta.className="calendar-event-meta";const dt=new Date(startValue);const dayLabel=event.start?.date?new Intl.DateTimeFormat("he-IL",{weekday:"long"}).format(new Date(event.start.date+"T12:00:00")):new Intl.DateTimeFormat("he-IL",{weekday:"long"}).format(dt);meta.textContent=dayLabel+" · "+calendarTime(event);main.append(title,meta);
+function renderCalendarEvents(events){const root=calEl("calendarEvents");root.replaceChildren();if(!events.length){const empty=document.createElement("div");empty.className="calendar-empty";empty.textContent="אין אירועים ביום שנבחר.";root.append(empty);return;}
+ events.sort((a,b)=>{const av=a.start?.dateTime?new Date(a.start.dateTime).getTime():a.start?.date?0:0;const bv=b.start?.dateTime?new Date(b.start.dateTime).getTime():b.start?.date?0:0;return av-bv;});
+ for(const event of events){const item=document.createElement("article");item.className="calendar-event";const date=document.createElement("div");date.className="calendar-date";date.textContent=calendarTime(event);const main=document.createElement("div");main.className="calendar-event-main";const title=document.createElement("div");title.className="calendar-event-title";title.textContent=event.summary||"אירוע ללא כותרת";const meta=document.createElement("div");meta.className="calendar-event-meta";meta.textContent=event.start?.date?"אירוע לאורך כל היום":formatDateLabel(calEl("calendarDate").value)+" · "+calendarTime(event);main.append(title,meta);
  if(event.location){const loc=document.createElement("div");loc.className="calendar-event-meta";loc.textContent="📍 "+event.location;main.append(loc);}
  const reminder=document.createElement("div");reminder.className="calendar-reminder";const overrides=event.reminders?.overrides||[];if(overrides.length){reminder.textContent="🔔 תזכורת: "+overrides.map(x=>x.minutes===0?"בזמן האירוע":x.minutes<60?x.minutes+" דקות לפני":x.minutes%1440===0?(x.minutes/1440)+" ימים לפני":x.minutes%60===0?(x.minutes/60)+" שעות לפני":x.minutes+" דקות לפני").join(", ");main.append(reminder);}else if(event.reminders?.useDefault){reminder.textContent="🔔 תזכורות לפי הגדרות ברירת המחדל ביומן Google";main.append(reminder);}
  if(event.htmlLink){const link=document.createElement("a");link.href=event.htmlLink;link.target="_blank";link.rel="noopener noreferrer";link.textContent="פתיחה ביומן Google";main.append(link);}item.append(date,main);root.append(item);}
 }
-async function loadCalendar(){if(!calendarAccessToken){calendarStatus("צריך להתחבר ליומן Google כדי לטעון אירועים.",true);return;}calendarStatus("טוען אירועים מהיומן...");calEl("calendarEvents").replaceChildren();try{const now=new Date();const until=new Date(now);until.setDate(until.getDate()+30);const url=new URL("https://www.googleapis.com/calendar/v3/calendars/primary/events");url.searchParams.set("timeMin",now.toISOString());url.searchParams.set("timeMax",until.toISOString());url.searchParams.set("singleEvents","true");url.searchParams.set("orderBy","startTime");url.searchParams.set("maxResults","50");const response=await fetch(url,{headers:{Authorization:"Bearer "+calendarAccessToken}});const data=await response.json();if(!response.ok)throw new Error(data.error?.message||"שגיאה בקבלת האירועים");renderCalendarEvents(data.items||[]);calendarStatus("מוצגים עד 50 אירועים במהלך 30 הימים הקרובים. התצוגה לקריאה בלבד.");}catch(e){calendarAccessToken=null;calEl("calendarRefresh").hidden=true;calendarStatus("לא ניתן לטעון את היומן: "+e.message+" · לחץ על חיבור ליומן Google כדי להתחבר מחדש.",true);}}
+function localMidnightIso(value){return parseLocalDate(value).toISOString();}
+async function loadCalendar(){if(!calendarAccessToken){calendarStatus("צריך להתחבר ליומן Google כדי לטעון אירועים.",true);return;}const selected=calEl("calendarDate").value||localDateKey(new Date());const next=parseLocalDate(selected);next.setDate(next.getDate()+1);calendarStatus("טוען את אירועי היום שנבחר...");calEl("calendarEvents").replaceChildren();try{const url=new URL("https://www.googleapis.com/calendar/v3/calendars/primary/events");url.searchParams.set("timeMin",localMidnightIso(selected));url.searchParams.set("timeMax",next.toISOString());url.searchParams.set("singleEvents","true");url.searchParams.set("orderBy","startTime");url.searchParams.set("maxResults","250");const response=await fetch(url,{headers:{Authorization:"Bearer "+calendarAccessToken}});const data=await response.json();if(!response.ok)throw new Error(data.error?.message||"שגיאה בקבלת האירועים");renderCalendarEvents(data.items||[]);calendarStatus("מוצגים אירועי "+formatDateLabel(selected)+". התצוגה לקריאה בלבד.");}catch(e){calendarAccessToken=null;calEl("calendarRefresh").hidden=true;calendarStatus("לא ניתן לטעון את היומן: "+e.message+" · לחץ על חיבור ליומן Google כדי להתחבר מחדש.",true);}}
+calEl("calendarPrev").addEventListener("click",()=>shiftCalendarDay(-1));
+calEl("calendarNext").addEventListener("click",()=>shiftCalendarDay(1));
+calEl("calendarToday").addEventListener("click",()=>setCalendarDay(localDateKey(new Date())));
+calEl("calendarDate").addEventListener("change",e=>{if(e.target.value)setCalendarDay(e.target.value);});
+setCalendarDay(localDateKey(new Date()));
 calEl("calendarConnect").addEventListener("click",async()=>{try{calendarStatus("מתחבר לחשבון Google ומבקש הרשאת צפייה ביומן...");const result=await signInWithPopup(calendarAuth,calendarProvider);const credential=GoogleAuthProvider.credentialFromResult(result);if(!credential?.accessToken)throw new Error("לא התקבל אסימון גישה. נסה להתחבר שוב ולאשר את ההרשאה.");calendarAccessToken=credential.accessToken;calEl("calendarRefresh").hidden=false;await loadCalendar();}catch(e){calendarStatus("החיבור ליומן לא הושלם: "+(e.message||e.code),true);}});
 calEl("calendarRefresh").addEventListener("click",loadCalendar);
 </script>
