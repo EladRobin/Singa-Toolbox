@@ -62,7 +62,7 @@ footer{margin-top:28px;text-align:center;color:var(--muted);font-size:.88rem}
 </main>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
-import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 import { getFirestore, collection, query, where, onSnapshot, addDoc, updateDoc, deleteDoc, doc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -98,9 +98,8 @@ async function startGoogleLogin(){
   try{
     status("מעביר אותך להתחברות מאובטחת של Google...");
     await setPersistence(auth,browserLocalPersistence);
-    const mobile=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
-    if(mobile) await signInWithRedirect(auth,provider);
-    else await signInWithPopup(auth,provider);
+    // Popup sign-in avoids the cross-site redirect storage issue on iOS browsers.
+    await signInWithPopup(auth,provider);
   }catch(error){
     status("ההתחברות נכשלה ("+(error.code||"unknown")+"): "+(error.message||"שגיאה לא ידועה"),true);
   }
@@ -165,9 +164,6 @@ function watchUserNotes(user){
   status("הפתקים שלך מסונכרנים בזמן אמת.");
 }
 
-getRedirectResult(auth).then(result=>{
-  if(result?.user) status("התחברת בהצלחה. טוען את הפתקים...");
-}).catch(error=>status("Google החזיר שגיאה ("+(error.code||"unknown")+"): "+error.message,true));
 onAuthStateChanged(auth,user=>{
   currentUser=user;
   if(!user){if(stopListening){stopListening();stopListening=null;}showLogin();return;}
