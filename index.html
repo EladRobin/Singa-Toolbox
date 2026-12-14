@@ -507,6 +507,7 @@ const quickFirebaseConfig = {
 };
 const quickApp = initializeApp(quickFirebaseConfig, "SingaQuickNotes");
 const quickAuth = getAuth(quickApp);
+window.singaQuickAuth = quickAuth;
 const quickDb = getFirestore(quickApp);
 const quickProvider = new GoogleAuthProvider();
 quickProvider.setCustomParameters({prompt:"select_account"});
@@ -612,7 +613,7 @@ function renderCalendarEvents(events){const root=calEl("calendarEvents");root.re
  if(event.htmlLink){const link=document.createElement("a");link.href=event.htmlLink;link.target="_blank";link.rel="noopener noreferrer";link.textContent="פתיחה ביומן Google";main.append(link);}item.append(date,main);root.append(item);}
 }
 async function loadCalendar(){if(!calendarAccessToken){calendarStatus("צריך להתחבר ליומן Google כדי לטעון אירועים.",true);return;}calendarStatus("טוען אירועים מהיומן...");calEl("calendarEvents").replaceChildren();try{const now=new Date();const until=new Date(now);until.setDate(until.getDate()+30);const url=new URL("https://www.googleapis.com/calendar/v3/calendars/primary/events");url.searchParams.set("timeMin",now.toISOString());url.searchParams.set("timeMax",until.toISOString());url.searchParams.set("singleEvents","true");url.searchParams.set("orderBy","startTime");url.searchParams.set("maxResults","50");const response=await fetch(url,{headers:{Authorization:"Bearer "+calendarAccessToken}});const data=await response.json();if(!response.ok)throw new Error(data.error?.message||"שגיאה בקבלת האירועים");renderCalendarEvents(data.items||[]);calendarStatus("מוצגים עד 50 אירועים במהלך 30 הימים הקרובים. התצוגה לקריאה בלבד.");}catch(e){calendarAccessToken=null;calEl("calendarRefresh").hidden=true;calendarStatus("לא ניתן לטעון את היומן: "+e.message+" · לחץ על חיבור ליומן Google כדי להתחבר מחדש.",true);}}
-calEl("calendarConnect").addEventListener("click",async()=>{try{calendarStatus("מתחבר לחשבון Google ומבקש הרשאת צפייה ביומן...");const result=await signInWithPopup(quickAuth,calendarProvider);const credential=GoogleAuthProvider.credentialFromResult(result);if(!credential?.accessToken)throw new Error("לא התקבל אסימון גישה. נסה להתחבר שוב ולאשר את ההרשאה.");calendarAccessToken=credential.accessToken;calEl("calendarRefresh").hidden=false;await loadCalendar();}catch(e){calendarStatus("החיבור ליומן לא הושלם: "+(e.message||e.code),true);}});
+calEl("calendarConnect").addEventListener("click",async()=>{try{calendarStatus("מתחבר לחשבון Google ומבקש הרשאת צפייה ביומן...");const result=await signInWithPopup(window.singaQuickAuth,calendarProvider);const credential=GoogleAuthProvider.credentialFromResult(result);if(!credential?.accessToken)throw new Error("לא התקבל אסימון גישה. נסה להתחבר שוב ולאשר את ההרשאה.");calendarAccessToken=credential.accessToken;calEl("calendarRefresh").hidden=false;await loadCalendar();}catch(e){calendarStatus("החיבור ליומן לא הושלם: "+(e.message||e.code),true);}});
 calEl("calendarRefresh").addEventListener("click",loadCalendar);
 </script>
 
