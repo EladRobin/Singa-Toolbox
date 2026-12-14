@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "Singa Toolbox – פתקים אישיים",
+  "version": "1.1.0",
+  "description": "פתקיות אישיות בתוך Singa Toolbox עם סנכרון דרך פרופיל Chrome.",
+  "permissions": ["storage"],
+  "content_scripts": [
+    {
+      "matches": ["https://singa-toolbox.onrender.com/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}
