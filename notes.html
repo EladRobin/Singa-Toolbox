@@ -19,6 +19,7 @@ button,a{font:inherit}button{cursor:pointer}
 #status.error{color:#a32929;border-color:#e7b8b8;background:#fff7f7}
 #login{max-width:460px;margin:60px auto;text-align:center;padding:28px;background:var(--surface);border:1px solid var(--line);border-radius:20px;box-shadow:0 8px 25px #14263f0c}
 #login h2{margin:0 0 8px}#login p{color:var(--muted)}
+#loginStatus{margin-top:14px;padding:11px 13px;border-radius:11px;background:#f5f8fc;color:#5a6b84;font-size:.92rem;overflow-wrap:anywhere}#loginStatus.error{background:#fff1f1;color:#a32929;border:1px solid #e7b8b8}
 #app[hidden],#login[hidden]{display:none}
 .toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:18px 0}
 .toolbar .hint{color:var(--muted);font-size:.92rem}
@@ -46,6 +47,7 @@ footer{margin-top:28px;text-align:center;color:var(--muted);font-size:.88rem}
   <h2>הפתקים שלך, בכל מקום</h2>
   <p>מתחברים עם חשבון Google הקיים. אין צורך ליצור משתמש או סיסמה חדשים.</p>
   <button class="btn primary" id="signin">התחברות עם Google</button>
+  <div id="loginStatus" role="status" aria-live="polite" hidden></div>
 </section>
 <section id="app" hidden>
   <div id="status" role="status" aria-live="polite">טוען...</div>
@@ -60,7 +62,7 @@ footer{margin-top:28px;text-align:center;color:var(--muted);font-size:.88rem}
 </main>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
-import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 import { getFirestore, collection, query, where, onSnapshot, addDoc, updateDoc, deleteDoc, doc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -83,17 +85,24 @@ const colors = ["#ffe082","#ffb3b3","#b9e4c9","#b9d8ff","#dfc4ff","#ffd0a6"];
 let stopListening = null;
 let currentUser = null;
 
-function status(message, error=false){ $("status").textContent=message; $("status").classList.toggle("error",error); }
+function status(message, error=false){
+  const box=$("loginStatus");
+  if(box){box.hidden=false;box.textContent=message;box.classList.toggle("error",error);}
+  const appBox=$("status");
+  if(appBox){appBox.textContent=message;appBox.classList.toggle("error",error);}
+}
 function showLogin(){ $("login").hidden=false; $("app").hidden=true; $("signout").hidden=true; }
 function showApp(user){ $("login").hidden=true; $("app").hidden=false; $("signout").hidden=false; $("account").textContent=user.email||"מחובר לחשבון Google"; }
 
 async function startGoogleLogin(){
   try{
+    status("מעביר אותך להתחברות מאובטחת של Google...");
+    await setPersistence(auth,browserLocalPersistence);
     const mobile=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
     if(mobile) await signInWithRedirect(auth,provider);
     else await signInWithPopup(auth,provider);
   }catch(error){
-    status("ההתחברות נכשלה: "+(error.message||error.code),true);
+    status("ההתחברות נכשלה ("+(error.code||"unknown")+"): "+(error.message||"שגיאה לא ידועה"),true);
   }
 }
 $("signin").addEventListener("click",startGoogleLogin);
@@ -156,7 +165,9 @@ function watchUserNotes(user){
   status("הפתקים שלך מסונכרנים בזמן אמת.");
 }
 
-getRedirectResult(auth).catch(error=>status("ההתחברות נכשלה: "+error.message,true));
+getRedirectResult(auth).then(result=>{
+  if(result?.user) status("התחברת בהצלחה. טוען את הפתקים...");
+}).catch(error=>status("Google החזיר שגיאה ("+(error.code||"unknown")+"): "+error.message,true));
 onAuthStateChanged(auth,user=>{
   currentUser=user;
   if(!user){if(stopListening){stopListening();stopListening=null;}showLogin();return;}
