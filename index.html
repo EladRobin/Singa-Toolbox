@@ -157,6 +157,50 @@ dialog .row{display:flex;gap:10px;margin-top:12px}
 
 
 
+/* כרטיס Google Drive – קיצור דרך בולט ונקי */
+.drive-feature{
+  position:relative;isolation:isolate;overflow:hidden;
+  display:flex;align-items:center;gap:18px;
+  margin:0 0 28px;padding:20px 22px;
+  min-height:112px;border:1px solid var(--line);border-radius:20px;
+  background:linear-gradient(110deg,var(--surface) 0%,var(--surface) 68%,#e8f1fc 100%);
+  color:var(--ink);text-decoration:none;
+  box-shadow:0 5px 18px rgba(20,38,63,.07);
+  transition:transform .18s,border-color .18s,box-shadow .18s;
+}
+.drive-feature:after{
+  content:"";position:absolute;z-index:-1;inset-inline-start:-28px;top:-54px;
+  width:170px;height:170px;border-radius:50%;background:rgba(66,133,244,.07);
+}
+.drive-feature:hover{transform:translateY(-3px);border-color:#4285f4;box-shadow:0 12px 26px rgba(29,78,137,.13)}
+.drive-feature:focus-visible{outline:3px solid var(--accent);outline-offset:4px}
+.drive-mark{flex:none;width:62px;height:62px;display:grid;place-items:center;border-radius:17px;background:#fff;border:1px solid #e3eaf3;box-shadow:0 3px 10px rgba(20,38,63,.07)}
+.drive-mark svg{width:39px;height:35px}
+.drive-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:2px}
+.drive-eyebrow{font-size:.78rem;font-weight:700;color:var(--muted)}
+.drive-copy strong{font-size:1.25rem;font-weight:800;line-height:1.25}
+.drive-description{font-size:.9rem;color:var(--muted)}
+.drive-action{flex:none;display:inline-flex;align-items:center;gap:9px;padding:10px 16px;border-radius:999px;background:#1d4e89;color:#fff;font-size:.9rem;font-weight:800;box-shadow:0 4px 12px rgba(29,78,137,.18)}
+.drive-action span{font-size:1.1rem}
+@media(prefers-color-scheme:dark){
+  :root:not([data-theme="light"]) .drive-feature{background:linear-gradient(110deg,var(--surface) 0%,var(--surface) 68%,#1b3050 100%)}
+}
+:root[data-theme="dark] .drive-feature{background:linear-gradient(110deg,var(--surface) 0%,var(--surface) 68%,#1b3050 100%)}
+@media(max-width:560px){
+  .drive-feature{gap:12px;padding:15px;min-height:96px}
+  .drive-mark{width:50px;height:50px;border-radius:14px}
+  .drive-mark svg{width:32px;height:29px}
+  .drive-copy strong{font-size:1.1rem}
+  .drive-description{font-size:.8rem}
+  .drive-action{padding:9px 11px;font-size:.8rem;gap:5px}
+}
+@media(max-width:390px){
+  .drive-feature{flex-wrap:wrap}
+  .drive-copy{flex-basis:calc(100% - 66px)}
+  .drive-action{margin-inline-start:62px}
+}
+@media(prefers-reduced-motion:reduce){.drive-feature{transition:none}.drive-feature:hover{transform:none}}
+
 /* יומן Google - תצוגה בלבד */
 .calendar-panel{margin:0 0 34px;padding:20px;background:var(--surface);border:1px solid var(--line);border-radius:20px;box-shadow:0 5px 18px rgba(20,38,63,.06)}
 .calendar-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
@@ -237,6 +281,7 @@ dialog .row{display:flex;gap:10px;margin-top:12px}
     <a href="#games-zone">🎮 מתחם המשחקים</a>
     <a href="#all-tools">🧰 כל הכלים</a>
     <a href="#google-calendar">📅 יומן Google</a>
+    <a href="#google-drive">📁 Google Drive</a>
     <a href="notes.html">📝 פתקים אישיים</a>
   </nav>
 
@@ -262,6 +307,22 @@ dialog .row{display:flex;gap:10px;margin-top:12px}
     </article>
   </section>
 
+
+  <a class="drive-feature" id="google-drive" href="https://drive.google.com/drive/folders/0AAZ_W4NbREBqUk9PVA" target="_blank" rel="noopener noreferrer" aria-label="פתיחת תיקיית Google Drive של בית הספר בכרטיסייה חדשה">
+    <span class="drive-mark" aria-hidden="true">
+      <svg viewBox="0 0 48 42" role="img" focusable="false">
+        <path fill="#00832d" d="M15.6 1h10.1L10.1 28.2H0z"/>
+        <path fill="#0066da" d="M10.1 28.2h31.7l-5.1 8.8H5z"/>
+        <path fill="#ffba00" d="M25.7 1 43 31l-5.1 8.8L20.6 9.8z"/>
+      </svg>
+    </span>
+    <span class="drive-copy">
+      <span class="drive-eyebrow">מרחב הקבצים של בית הספר</span>
+      <strong>Google Drive</strong>
+      <span class="drive-description">כל המסמכים והתיקיות במקום אחד · פתיחה מהירה</span>
+    </span>
+    <span class="drive-action">פתיחת התיקייה <span aria-hidden="true">↗</span></span>
+  </a>
 
   <section class="quick-notes" id="quick-notes" aria-label="פתקים מהירים">
     <div class="quick-notes-head">
