@@ -214,6 +214,12 @@ app.get("/calendar/events", requireFirebaseUser, async (req, res) => {
     });
     res.json({ items: result.data.items || [] });
   } catch (error) {
+    console.error("Calendar events request failed", {
+      code: error.code || null,
+      status: error.response?.status || null,
+      message: error.message || "Unknown error",
+      reasons: Array.isArray(error.errors) ? error.errors.map(item => ({ reason: item.reason, message: item.message })) : []
+    });
     const status = error.code === 401 || error.code === 403 ? 502 : 500;
     res.status(status).json({ error: "Unable to retrieve Google Calendar events" });
   }
