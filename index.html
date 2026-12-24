@@ -634,28 +634,30 @@ onAuthStateChanged(quickAuth,user=>{
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
-import { getAuth, GoogleAuthProvider, signInWithPopup } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+import { GoogleAuthProvider, signInWithPopup, reauthenticateWithPopup, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 
-// חיבור נפרד ליומן כדי שבחירת חשבון היומן לא תשנה את החשבון של הפתקים.
-const calendarFirebaseConfig = {
-  apiKey: "AIzaSyDY4ITNl-YaI_gW6qCAuvq_gSIwvJakwMU",
-  authDomain: "notes-45a61.firebaseapp.com",
-  projectId: "notes-45a61",
-  storageBucket: "notes-45a61.firebasestorage.app",
-  messagingSenderId: "137800779813",
-  appId: "1:137800779813:web:26085a36cf23806c0b57cc",
-  measurementId: "G-2KTVJ6XRE6"
-};
-const calendarApp = initializeApp(calendarFirebaseConfig, "SingaCalendar");
-const calendarAuth = getAuth(calendarApp);
-
-// יומן Google: הרשאת קריאה בלבד. אסימון הגישה נשמר בזיכרון בלבד.
+// היומן משתמש באותו Firebase Auth של הפתקים, כדי לשמור על אותו חשבון Google.
+const calendarAuth = window.singaQuickAuth;
+if (!calendarAuth) throw new Error("שירות ההתחברות של הפתקים עדיין לא אותחל.");
 const calEl=id=>document.getElementById(id);
 let calendarAccessToken=null;
+let calendarUser=null;
 const calendarProvider=new GoogleAuthProvider();
 calendarProvider.addScope("https://www.googleapis.com/auth/calendar.events.readonly");
-// לא לכפות בחירת חשבון או consent בכל חיבור: Google ישתמש בחשבון הפעיל בדפדפן כברירת מחדל.
-// בהרשאה הראשונה Google עדיין עשוי לבקש מהמשתמש לבחור חשבון ולאשר גישה.
+// אין בחירת חשבון כפויה: משתמשים בחשבון שכבר מחובר ב-Quick Notes.
+let calendarAuthReady=false;
+onAuthStateChanged(calendarAuth,user=>{
+  calendarUser=user;
+  calendarAuthReady=true;
+  const connect=calEl("calendarConnect");
+  if(user){
+    connect.textContent="🔄 אישור / חידוש גישה ליומן";
+    calendarStatus("מחובר כ־"+(user.email||"חשבון Google")+". לחץ לאישור גישה ליומן אם זו הפעם הראשונה או אם ההרשאה פגה.");
+  }else{
+    connect.textContent="חיבור ליומן Google";
+    calendarStatus("כדי להציג את היומן, התחבר תחילה עם אותו חשבון Google באזור הפתקים המהירים.");
+  }
+});
 function calendarStatus(message,isError=false){const el=calEl("calendarStatus");el.textContent=message;el.style.color=isError?"#b42318":"";}
 function localDateKey(date){const y=date.getFullYear();const m=String(date.getMonth()+1).padStart(2,"0");const d=String(date.getDate()).padStart(2,"0");return y+"-"+m+"-"+d;}
 function parseLocalDate(value){const [y,m,d]=value.split("-").map(Number);return new Date(y,m-1,d,0,0,0,0);}
@@ -677,7 +679,7 @@ calEl("calendarNext").addEventListener("click",()=>shiftCalendarDay(1));
 calEl("calendarToday").addEventListener("click",()=>setCalendarDay(localDateKey(new Date())));
 calEl("calendarDate").addEventListener("change",e=>{if(e.target.value)setCalendarDay(e.target.value);});
 setCalendarDay(localDateKey(new Date()));
-calEl("calendarConnect").addEventListener("click",async()=>{try{calendarStatus("מתחבר לחשבון Google ומבקש הרשאת צפייה ביומן...");const result=await signInWithPopup(calendarAuth,calendarProvider);const credential=GoogleAuthProvider.credentialFromResult(result);if(!credential?.accessToken)throw new Error("לא התקבל אסימון גישה. נסה להתחבר שוב ולאשר את ההרשאה.");calendarAccessToken=credential.accessToken;calEl("calendarRefresh").hidden=false;await loadCalendar();}catch(e){calendarStatus("החיבור ליומן לא הושלם: "+(e.message||e.code),true);}});
+calEl("calendarConnect").addEventListener("click",async()=>{try{if(!calendarAuthReady)throw new Error("ההתחברות עדיין נטענת. נסה שוב בעוד רגע.");calendarStatus("מבקש הרשאת צפייה ביומן Google...");let result;if(calendarUser){result=await reauthenticateWithPopup(calendarUser,calendarProvider);}else{result=await signInWithPopup(calendarAuth,calendarProvider);}const credential=GoogleAuthProvider.credentialFromResult(result);if(!credential?.accessToken)throw new Error("לא התקבל אסימון גישה. נסה שוב ואשר את הרשאת הצפייה.");calendarUser=result.user;calendarAccessToken=credential.accessToken;calEl("calendarRefresh").hidden=false;await loadCalendar();}catch(e){calendarStatus("החיבור ליומן לא הושלם: "+(e.message||e.code),true);}});
 calEl("calendarRefresh").addEventListener("click",loadCalendar);
 </script>
 
