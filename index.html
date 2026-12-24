@@ -632,55 +632,201 @@ onAuthStateChanged(quickAuth,user=>{
 </script>
 
 
-<script type="module">
-import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
-import { GoogleAuthProvider, signInWithPopup, reauthenticateWithPopup, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 
-// היומן משתמש באותו Firebase Auth של הפתקים, כדי לשמור על אותו חשבון Google.
+<script type="module">
+import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+
+const CALENDAR_API = "https://singa-calendar-auth.onrender.com";
 const calendarAuth = window.singaQuickAuth;
 if (!calendarAuth) throw new Error("שירות ההתחברות של הפתקים עדיין לא אותחל.");
-const calEl=id=>document.getElementById(id);
-let calendarAccessToken=null;
-let calendarUser=null;
-const calendarProvider=new GoogleAuthProvider();
-calendarProvider.addScope("https://www.googleapis.com/auth/calendar.events.readonly");
-// אין בחירת חשבון כפויה: משתמשים בחשבון שכבר מחובר ב-Quick Notes.
-let calendarAuthReady=false;
-onAuthStateChanged(calendarAuth,user=>{
-  calendarUser=user;
-  calendarAuthReady=true;
-  const connect=calEl("calendarConnect");
-  if(user){
-    connect.textContent="🔄 אישור / חידוש גישה ליומן";
-    calendarStatus("מחובר כ־"+(user.email||"חשבון Google")+". לחץ לאישור גישה ליומן אם זו הפעם הראשונה או אם ההרשאה פגה.");
-  }else{
-    connect.textContent="חיבור ליומן Google";
+const calEl = id => document.getElementById(id);
+let calendarUser = null;
+let calendarConnected = false;
+let calendarAuthReady = false;
+
+function calendarStatus(message, isError = false) {
+  const el = calEl("calendarStatus");
+  el.textContent = message;
+  el.style.color = isError ? "#b42318" : "";
+}
+function localDateKey(date) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, "0");
+  const d = String(date.getDate()).padStart(2, "0");
+  return y + "-" + m + "-" + d;
+}
+function parseLocalDate(value) {
+  const [y, m, d] = value.split("-").map(Number);
+  return new Date(y, m - 1, d, 0, 0, 0, 0);
+}
+function formatDateLabel(value) {
+  return new Intl.DateTimeFormat("he-IL", { weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(parseLocalDate(value));
+}
+function setCalendarDay(value) {
+  calEl("calendarDate").value = value;
+  calEl("calendarDayLabel").textContent = value === localDateKey(new Date()) ? "היום · " + formatDateLabel(value) : formatDateLabel(value);
+  if (calendarConnected) loadCalendar();
+}
+function shiftCalendarDay(amount) {
+  const d = parseLocalDate(calEl("calendarDate").value || localDateKey(new Date()));
+  d.setDate(d.getDate() + amount);
+  setCalendarDay(localDateKey(d));
+}
+function calendarTime(event) {
+  if (event.start?.date) return "כל היום";
+  const start = new Date(event.start.dateTime);
+  const end = new Date(event.end.dateTime);
+  const f = new Intl.DateTimeFormat("he-IL", { hour: "2-digit", minute: "2-digit" });
+  return f.format(start) + "–" + f.format(end);
+}
+function renderCalendarEvents(events) {
+  const root = calEl("calendarEvents");
+  root.replaceChildren();
+  if (!events.length) {
+    const empty = document.createElement("div");
+    empty.className = "calendar-empty";
+    empty.textContent = "אין אירועים ביום שנבחר.";
+    root.append(empty);
+    return;
+  }
+  events.sort((a, b) => {
+    const av = a.start?.dateTime ? new Date(a.start.dateTime).getTime() : 0;
+    const bv = b.start?.dateTime ? new Date(b.start.dateTime).getTime() : 0;
+    return av - bv;
+  });
+  for (const event of events) {
+    const item = document.createElement("article");
+    item.className = "calendar-event";
+    const date = document.createElement("div");
+    date.className = "calendar-date";
+    date.textContent = calendarTime(event);
+    const main = document.createElement("div");
+    main.className = "calendar-event-main";
+    const title = document.createElement("div");
+    title.className = "calendar-event-title";
+    title.textContent = event.summary || "אירוע ללא כותרת";
+    const meta = document.createElement("div");
+    meta.className = "calendar-event-meta";
+    meta.textContent = event.start?.date ? "אירוע לאורך כל היום" : formatDateLabel(calEl("calendarDate").value) + " · " + calendarTime(event);
+    main.append(title, meta);
+    if (event.location) {
+      const loc = document.createElement("div");
+      loc.className = "calendar-event-meta";
+      loc.textContent = "📍 " + event.location;
+      main.append(loc);
+    }
+    const reminder = document.createElement("div");
+    reminder.className = "calendar-reminder";
+    const overrides = event.reminders?.overrides || [];
+    if (overrides.length) {
+      reminder.textContent = "🔔 תזכורת: " + overrides.map(x => x.minutes === 0 ? "בזמן האירוע" : x.minutes < 60 ? x.minutes + " דקות לפני" : x.minutes % 1440 === 0 ? (x.minutes / 1440) + " ימים לפני" : x.minutes % 60 === 0 ? (x.minutes / 60) + " שעות לפני" : x.minutes + " דקות לפני").join(", ");
+      main.append(reminder);
+    } else if (event.reminders?.useDefault) {
+      reminder.textContent = "🔔 תזכורות לפי הגדרות ברירת המחדל ביומן Google";
+      main.append(reminder);
+    }
+    if (event.htmlLink) {
+      const link = document.createElement("a");
+      link.href = event.htmlLink;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.textContent = "פתיחה ביומן Google";
+      main.append(link);
+    }
+    item.append(date, main);
+    root.append(item);
+  }
+}
+function localMidnightIso(value) { return parseLocalDate(value).toISOString(); }
+async function firebaseHeaders() {
+  if (!calendarUser) throw new Error("התחבר תחילה עם חשבון Google באזור הפתקים המהירים.");
+  return { Authorization: "Bearer " + await calendarUser.getIdToken() };
+}
+async function loadCalendar() {
+  if (!calendarUser) return;
+  const selected = calEl("calendarDate").value || localDateKey(new Date());
+  const next = parseLocalDate(selected);
+  next.setDate(next.getDate() + 1);
+  calendarStatus("טוען את אירועי היום שנבחר...");
+  calEl("calendarEvents").replaceChildren();
+  try {
+    const url = new URL(CALENDAR_API + "/calendar/events");
+    url.searchParams.set("timeMin", localMidnightIso(selected));
+    url.searchParams.set("timeMax", next.toISOString());
+    const response = await fetch(url, { headers: await firebaseHeaders() });
+    const data = await response.json();
+    if (response.status === 404 && data.connectRequired) {
+      calendarConnected = false;
+      calEl("calendarRefresh").hidden = true;
+      calendarStatus("עדיין לא אושרה גישה ליומן. לחץ על הכפתור כדי להתחבר פעם אחת.");
+      return;
+    }
+    if (!response.ok) throw new Error(data.error || "לא ניתן לקבל אירועים מהיומן.");
+    calendarConnected = true;
+    calEl("calendarRefresh").hidden = false;
+    calEl("calendarConnect").textContent = "🔄 חידוש גישה ליומן";
+    renderCalendarEvents(data.items || []);
+    calendarStatus("מוצגים אירועי " + formatDateLabel(selected) + ". החיבור נשמר והיומן לקריאה בלבד.");
+  } catch (e) {
+    calendarConnected = false;
+    calEl("calendarRefresh").hidden = true;
+    calendarStatus("לא ניתן לטעון את היומן: " + (e.message || e) + " · אפשר לנסות שוב.", true);
+  }
+}
+calEl("calendarPrev").addEventListener("click", () => shiftCalendarDay(-1));
+calEl("calendarNext").addEventListener("click", () => shiftCalendarDay(1));
+calEl("calendarToday").addEventListener("click", () => setCalendarDay(localDateKey(new Date())));
+calEl("calendarDate").addEventListener("change", e => { if (e.target.value) setCalendarDay(e.target.value); });
+setCalendarDay(localDateKey(new Date()));
+
+const callbackUrl = new URL(window.location.href);
+const calendarCallback = callbackUrl.searchParams.get("calendar");
+if (calendarCallback) {
+  if (calendarCallback === "connected") calendarStatus("Google אישר את הגישה. טוען את היומן...");
+  else calendarStatus("החיבור ליומן לא הושלם: " + (callbackUrl.searchParams.get("reason") || "ההרשאה בוטלה."), true);
+  callbackUrl.searchParams.delete("calendar");
+  callbackUrl.searchParams.delete("reason");
+  window.history.replaceState({}, document.title, callbackUrl.pathname + callbackUrl.hash);
+}
+
+onAuthStateChanged(calendarAuth, async user => {
+  calendarUser = user;
+  calendarAuthReady = true;
+  calendarConnected = false;
+  calEl("calendarEvents").replaceChildren();
+  calEl("calendarRefresh").hidden = true;
+  if (!user) {
+    calEl("calendarConnect").textContent = "חיבור ליומן Google";
     calendarStatus("כדי להציג את היומן, התחבר תחילה עם אותו חשבון Google באזור הפתקים המהירים.");
+    return;
+  }
+  calEl("calendarConnect").textContent = "🔄 אישור / חידוש גישה ליומן";
+  calendarStatus("בודק את החיבור השמור ליומן עבור " + (user.email || "חשבון Google") + "...");
+  await loadCalendar();
+});
+
+calEl("calendarConnect").addEventListener("click", async () => {
+  try {
+    if (!calendarAuthReady) throw new Error("ההתחברות עדיין נטענת. נסה שוב בעוד רגע.");
+    if (!calendarUser) {
+      calendarStatus("התחבר תחילה עם חשבון Google באזור הפתקים המהירים.", true);
+      calEl("quickLogin")?.click();
+      return;
+    }
+    calendarStatus("מעביר לאישור מאובטח של Google Calendar...");
+    const response = await fetch(CALENDAR_API + "/auth/google/start", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + await calendarUser.getIdToken() },
+      body: "{}"
+    });
+    const data = await response.json();
+    if (!response.ok || !data.url) throw new Error(data.error || "לא ניתן להתחיל את החיבור ליומן.");
+    window.location.assign(data.url);
+  } catch (e) {
+    calendarStatus("החיבור ליומן לא הושלם: " + (e.message || e), true);
   }
 });
-function calendarStatus(message,isError=false){const el=calEl("calendarStatus");el.textContent=message;el.style.color=isError?"#b42318":"";}
-function localDateKey(date){const y=date.getFullYear();const m=String(date.getMonth()+1).padStart(2,"0");const d=String(date.getDate()).padStart(2,"0");return y+"-"+m+"-"+d;}
-function parseLocalDate(value){const [y,m,d]=value.split("-").map(Number);return new Date(y,m-1,d,0,0,0,0);}
-function formatDateLabel(value){const d=parseLocalDate(value);return new Intl.DateTimeFormat("he-IL",{weekday:"long",day:"numeric",month:"long",year:"numeric"}).format(d);}
-function setCalendarDay(value){calEl("calendarDate").value=value;calEl("calendarDayLabel").textContent=value===localDateKey(new Date())?"היום · "+formatDateLabel(value):formatDateLabel(value);if(calendarAccessToken)loadCalendar();}
-function shiftCalendarDay(amount){const d=parseLocalDate(calEl("calendarDate").value||localDateKey(new Date()));d.setDate(d.getDate()+amount);setCalendarDay(localDateKey(d));}
-function calendarTime(event){if(event.start?.date)return "כל היום";const start=new Date(event.start.dateTime);const end=new Date(event.end.dateTime);const f=new Intl.DateTimeFormat("he-IL",{hour:"2-digit",minute:"2-digit"});return f.format(start)+"–"+f.format(end);}
-function renderCalendarEvents(events){const root=calEl("calendarEvents");root.replaceChildren();if(!events.length){const empty=document.createElement("div");empty.className="calendar-empty";empty.textContent="אין אירועים ביום שנבחר.";root.append(empty);return;}
- events.sort((a,b)=>{const av=a.start?.dateTime?new Date(a.start.dateTime).getTime():a.start?.date?0:0;const bv=b.start?.dateTime?new Date(b.start.dateTime).getTime():b.start?.date?0:0;return av-bv;});
- for(const event of events){const item=document.createElement("article");item.className="calendar-event";const date=document.createElement("div");date.className="calendar-date";date.textContent=calendarTime(event);const main=document.createElement("div");main.className="calendar-event-main";const title=document.createElement("div");title.className="calendar-event-title";title.textContent=event.summary||"אירוע ללא כותרת";const meta=document.createElement("div");meta.className="calendar-event-meta";meta.textContent=event.start?.date?"אירוע לאורך כל היום":formatDateLabel(calEl("calendarDate").value)+" · "+calendarTime(event);main.append(title,meta);
- if(event.location){const loc=document.createElement("div");loc.className="calendar-event-meta";loc.textContent="📍 "+event.location;main.append(loc);}
- const reminder=document.createElement("div");reminder.className="calendar-reminder";const overrides=event.reminders?.overrides||[];if(overrides.length){reminder.textContent="🔔 תזכורת: "+overrides.map(x=>x.minutes===0?"בזמן האירוע":x.minutes<60?x.minutes+" דקות לפני":x.minutes%1440===0?(x.minutes/1440)+" ימים לפני":x.minutes%60===0?(x.minutes/60)+" שעות לפני":x.minutes+" דקות לפני").join(", ");main.append(reminder);}else if(event.reminders?.useDefault){reminder.textContent="🔔 תזכורות לפי הגדרות ברירת המחדל ביומן Google";main.append(reminder);}
- if(event.htmlLink){const link=document.createElement("a");link.href=event.htmlLink;link.target="_blank";link.rel="noopener noreferrer";link.textContent="פתיחה ביומן Google";main.append(link);}item.append(date,main);root.append(item);}
-}
-function localMidnightIso(value){return parseLocalDate(value).toISOString();}
-async function loadCalendar(){if(!calendarAccessToken){calendarStatus("צריך להתחבר ליומן Google כדי לטעון אירועים.",true);return;}const selected=calEl("calendarDate").value||localDateKey(new Date());const next=parseLocalDate(selected);next.setDate(next.getDate()+1);calendarStatus("טוען את אירועי היום שנבחר...");calEl("calendarEvents").replaceChildren();try{const url=new URL("https://www.googleapis.com/calendar/v3/calendars/primary/events");url.searchParams.set("timeMin",localMidnightIso(selected));url.searchParams.set("timeMax",next.toISOString());url.searchParams.set("singleEvents","true");url.searchParams.set("orderBy","startTime");url.searchParams.set("maxResults","250");const response=await fetch(url,{headers:{Authorization:"Bearer "+calendarAccessToken}});const data=await response.json();if(!response.ok)throw new Error(data.error?.message||"שגיאה בקבלת האירועים");renderCalendarEvents(data.items||[]);calendarStatus("מוצגים אירועי "+formatDateLabel(selected)+". התצוגה לקריאה בלבד.");}catch(e){calendarAccessToken=null;calEl("calendarRefresh").hidden=true;calendarStatus("לא ניתן לטעון את היומן: "+e.message+" · לחץ על חיבור ליומן Google כדי להתחבר מחדש.",true);}}
-calEl("calendarPrev").addEventListener("click",()=>shiftCalendarDay(-1));
-calEl("calendarNext").addEventListener("click",()=>shiftCalendarDay(1));
-calEl("calendarToday").addEventListener("click",()=>setCalendarDay(localDateKey(new Date())));
-calEl("calendarDate").addEventListener("change",e=>{if(e.target.value)setCalendarDay(e.target.value);});
-setCalendarDay(localDateKey(new Date()));
-calEl("calendarConnect").addEventListener("click",async()=>{try{if(!calendarAuthReady)throw new Error("ההתחברות עדיין נטענת. נסה שוב בעוד רגע.");calendarStatus("מבקש הרשאת צפייה ביומן Google...");let result;if(calendarUser){result=await reauthenticateWithPopup(calendarUser,calendarProvider);}else{result=await signInWithPopup(calendarAuth,calendarProvider);}const credential=GoogleAuthProvider.credentialFromResult(result);if(!credential?.accessToken)throw new Error("לא התקבל אסימון גישה. נסה שוב ואשר את הרשאת הצפייה.");calendarUser=result.user;calendarAccessToken=credential.accessToken;calEl("calendarRefresh").hidden=false;await loadCalendar();}catch(e){calendarStatus("החיבור ליומן לא הושלם: "+(e.message||e.code),true);}});
-calEl("calendarRefresh").addEventListener("click",loadCalendar);
+calEl("calendarRefresh").addEventListener("click", loadCalendar);
 </script>
 
 
