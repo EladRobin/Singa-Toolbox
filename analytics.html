@@ -42,16 +42,16 @@ footer{margin-top:30px;color:var(--muted);font-size:.82rem;text-align:center}
 </section>
 <div class="grid" aria-label="מדדי האתר">
   <article class="card"><div class="card-top"><span>כניסות לאתר</span><span class="ico">👥</span></div><div class="value" id="users">—</div><div class="hint">משתמשים בטווח שנבחר</div></article>
-  <article class="card"><div class="card-top"><span>צפיות בדפים</span><span class="ico">👁️</span></div><div class="value" id="sessions">—</div><div class="hint">ביקורים בטווח שנבחר</div></article>
-  <article class="card"><div class="card-top"><span>לחיצות על כלים</span><span class="ico">🖱️</span></div><div class="value" id="pageViews">—</div><div class="hint">צפיות בדפים בטווח שנבחר</div></article>
-  <article class="card"><div class="card-top"><span>כלי מוביל</span><span class="ico">🏆</span></div><div class="value" id="events">—</div><div class="hint">כל האירועים שנמדדו בטווח שנבחר</div></article>
+  <article class="card"><div class="card-top"><span>ביקורים באתר</span><span class="ico">🧭</span></div><div class="value" id="sessions">—</div><div class="hint">מספר ביקורים בטווח שנבחר</div></article>
+  <article class="card"><div class="card-top"><span>צפיות בדפים</span><span class="ico">👁️</span></div><div class="value" id="pageViews">—</div><div class="hint">מספר צפיות בדפים בטווח שנבחר</div></article>
+  <article class="card"><div class="card-top"><span>אירועים באתר</span><span class="ico">📈</span></div><div class="value" id="events">—</div><div class="hint">כל האירועים שנמדדו בטווח שנבחר</div></article>
 </div>
 <section class="card" style="min-height:0;margin:18px 0">
 <div class="card-top"><strong>טווח נתונים</strong><span class="hint" id="status">מתחבר ל־Google Analytics…</span></div>
 <div class="actions" style="margin-top:12px">
 <button class="btn" data-range="7daysAgo">7 ימים</button><button class="btn secondary" data-range="30daysAgo">30 ימים</button><button class="btn secondary" data-range="90daysAgo">90 ימים</button>
 </div></section>
-<div class="notice" id="notice"><div aria-hidden="true">🔐</div><div><strong>החיבור המאובטח הוקם</strong><p>השירות מחובר ל־GA4 דרך צד־שרת. נדרש להגדיר את חשבון השירות כדי להתחיל להציג נתונים.</p></div></div>
+<div class="notice" id="notice"><div aria-hidden="true">🔐</div><div><strong>החיבור המאובטח הוקם</strong><p>החיבור המאובטח ל־GA4 מוגדר. אם הנתונים אינם נטענים, תוצג כאן הודעת השגיאה מהשרת כדי שנוכל לאבחן אותה.</p></div></div>
 <section class="section"><h3>הנתונים שלך</h3><p>המדדים נטענים ישירות מנכס GA4. נתוני שמות הכלים והקטגוריות יתווספו לאחר רישום הפרמטרים המותאמים ב־Google Analytics.</p></section>
 <script>
 const API="https://singa-analytics-api.onrender.com";
@@ -70,9 +70,9 @@ async function load(){
   status.textContent="עודכן בהצלחה";
   document.getElementById("notice").hidden=true;
  }catch(e){
-  status.textContent="ממתין להגדרת הרשאות";
+  status.textContent="שגיאה בטעינת הנתונים";
   document.getElementById("notice").hidden=false;
-  document.querySelector("#notice p").textContent=e.message+". יש להשלים את הגדרת חשבון השירות ב־Render.";
+  document.querySelector("#notice p").textContent="החיבור ל־GA4 מוגדר, אך טעינת הנתונים נכשלה: "+e.message;
  }
 }
 document.querySelectorAll("[data-range]").forEach(b=>b.addEventListener("click",()=>{
