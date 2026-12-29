@@ -1,6 +1,5 @@
 import express from "express";
 import crypto from "node:crypto";
-import { BetaAnalyticsDataClient } from "@google-analytics/data";
 import { OAuth2Client } from "google-auth-library";
 
 const app = express();
@@ -26,16 +25,32 @@ function getOAuthClient() {
   if (!id || !secret) throw new Error("Google OAuth client credentials are not configured.");
   return new OAuth2Client(id, secret, REDIRECT_URI);
 }
-function getAnalyticsClient() {
+function getOAuthClientWithRefreshToken() {
   const refreshToken = process.env.GOOGLE_OAUTH_REFRESH_TOKEN;
-  if (!refreshToken) return null;
+  if (!refreshToken) throw new Error("Google OAuth refresh token is not configured.");
   const oauth = getOAuthClient();
   oauth.setCredentials({ refresh_token: refreshToken });
-  return new BetaAnalyticsDataClient({ authClient: oauth });
+  return oauth;
 }
 function dateRange(req) {
   const allowed = new Set(["7daysAgo", "30daysAgo", "90daysAgo"]);
   return { startDate: allowed.has(req.query.startDate) ? req.query.startDate : "30daysAgo", endDate: req.query.endDate === "yesterday" ? "yesterday" : "today" };
+}
+async function runAnalyticsReport(body) {
+  const oauth = getOAuthClientWithRefreshToken();
+  const { token } = await oauth.getAccessToken();
+  if (!token) throw new Error("Google did not provide an access token. Reauthorize the application.");
+  const response = await fetch(`https://analyticsdata.googleapis.com/v1beta/properties/${PROPERTY_ID}:runReport`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+    body: JSON.stringify(body)
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const message = data.error?.message || `Google Analytics API returned HTTP ${response.status}`;
+    throw new Error(message);
+  }
+  return data;
 }
 
 app.get("/healthz", (_req, res) => res.json({
@@ -72,9 +87,10 @@ app.get("/oauth2/callback", async (req, res) => {
 
 app.get("/api/overview", async (req, res) => {
   try {
-    const client = getAnalyticsClient();
-    if (!client) return res.status(503).json({ error:"analytics_not_configured", message:"Complete Google OAuth setup first." });
-    const [report] = await client.runReport({ property:`properties/${PROPERTY_ID}`, dateRanges:[dateRange(req)], metrics:[{name:"totalUsers"},{name:"sessions"},{name:"screenPageViews"},{name:"eventCount"}] });
+    const report = await runAnalyticsReport({
+      dateRanges: [dateRange(req)],
+      metrics: [{ name:"totalUsers" }, { name:"sessions" }, { name:"screenPageViews" }, { name:"eventCount" }]
+    });
     const values = report.rows?.[0]?.metricValues || [];
     res.json({ range:dateRange(req), users:Number(values[0]?.value||0), sessions:Number(values[1]?.value||0), pageViews:Number(values[2]?.value||0), events:Number(values[3]?.value||0) });
   } catch (error) { console.error("overview_error", error.message); res.status(500).json({error:"analytics_query_failed",message:error.message}); }
@@ -82,9 +98,13 @@ app.get("/api/overview", async (req, res) => {
 
 app.get("/api/tool-clicks", async (req, res) => {
   try {
-    const client = getAnalyticsClient();
-    if (!client) return res.status(503).json({error:"analytics_not_configured",message:"Complete Google OAuth setup first."});
-    const [report] = await client.runReport({ property:`properties/${PROPERTY_ID}`, dateRanges:[dateRange(req)], dimensions:[{name:"eventName"}], metrics:[{name:"eventCount"}], dimensionFilter:{filter:{fieldName:"eventName",stringFilter:{matchType:"EXACT",value:"click_tool"}}}, limit:100 });
+    const report = await runAnalyticsReport({
+      dateRanges: [dateRange(req)],
+      dimensions: [{ name:"eventName" }],
+      metrics: [{ name:"eventCount" }],
+      dimensionFilter: { filter:{ fieldName:"eventName", stringFilter:{ matchType:"EXACT", value:"click_tool" } } },
+      limit: 100
+    });
     res.json({rows:(report.rows||[]).map(row=>({event:row.dimensionValues?.[0]?.value||"click_tool",clicks:Number(row.metricValues?.[0]?.value||0)}))});
   } catch (error) { console.error("tool_clicks_error",error.message); res.status(500).json({error:"analytics_query_failed",message:error.message}); }
 });
