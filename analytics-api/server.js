@@ -1,85 +1,91 @@
 import express from "express";
+import crypto from "node:crypto";
 import { BetaAnalyticsDataClient } from "@google-analytics/data";
+import { OAuth2Client } from "google-auth-library";
 
 const app = express();
 app.disable("x-powered-by");
-
 const PORT = process.env.PORT || 10000;
 const PROPERTY_ID = process.env.GA_PROPERTY_ID || "569558172";
 const ALLOWED_ORIGIN = process.env.ALLOWED_ORIGIN || "https://singa-toolbox.onrender.com";
+const REDIRECT_URI = process.env.GOOGLE_REDIRECT_URI || "https://singa-analytics-api.onrender.com/oauth2/callback";
+const OAUTH_SCOPE = "https://www.googleapis.com/auth/analytics.readonly";
+const pendingStates = new Map();
 
 app.use((req, res, next) => {
   const origin = req.headers.origin;
-  if (origin === ALLOWED_ORIGIN) {
-    res.setHeader("Access-Control-Allow-Origin", ALLOWED_ORIGIN);
-    res.setHeader("Vary", "Origin");
-  }
+  if (origin === ALLOWED_ORIGIN) { res.setHeader("Access-Control-Allow-Origin", ALLOWED_ORIGIN); res.setHeader("Vary", "Origin"); }
   res.setHeader("Access-Control-Allow-Methods", "GET, OPTIONS");
   res.setHeader("Access-Control-Allow-Headers", "Content-Type");
   if (req.method === "OPTIONS") return res.sendStatus(204);
   next();
 });
 
-function getClient() {
-  const raw = process.env.GOOGLE_SERVICE_ACCOUNT_JSON;
-  if (!raw) return null;
-  try {
-    const credentials = JSON.parse(raw);
-    return new BetaAnalyticsDataClient({ credentials });
-  } catch {
-    throw new Error("GOOGLE_SERVICE_ACCOUNT_JSON is not valid JSON");
-  }
+function getOAuthClient() {
+  const id = process.env.GOOGLE_OAUTH_CLIENT_ID, secret = process.env.GOOGLE_OAUTH_CLIENT_SECRET;
+  if (!id || !secret) throw new Error("Google OAuth client credentials are not configured.");
+  return new OAuth2Client(id, secret, REDIRECT_URI);
 }
-
+function getAnalyticsClient() {
+  const refreshToken = process.env.GOOGLE_OAUTH_REFRESH_TOKEN;
+  if (!refreshToken) return null;
+  const oauth = getOAuthClient();
+  oauth.setCredentials({ refresh_token: refreshToken });
+  return new BetaAnalyticsDataClient({ authClient: oauth });
+}
 function dateRange(req) {
   const allowed = new Set(["7daysAgo", "30daysAgo", "90daysAgo"]);
-  const startDate = allowed.has(req.query.startDate) ? req.query.startDate : "30daysAgo";
-  const endDate = req.query.endDate === "yesterday" ? "yesterday" : "today";
-  return { startDate, endDate };
+  return { startDate: allowed.has(req.query.startDate) ? req.query.startDate : "30daysAgo", endDate: req.query.endDate === "yesterday" ? "yesterday" : "today" };
 }
 
-app.get("/healthz", (_req, res) => res.json({ ok: true, configured: Boolean(process.env.GOOGLE_SERVICE_ACCOUNT_JSON), propertyConfigured: Boolean(PROPERTY_ID) }));
+app.get("/healthz", (_req, res) => res.json({
+  ok: true,
+  configured: Boolean(process.env.GOOGLE_OAUTH_CLIENT_ID && process.env.GOOGLE_OAUTH_CLIENT_SECRET && process.env.GOOGLE_OAUTH_REFRESH_TOKEN),
+  oauthClientConfigured: Boolean(process.env.GOOGLE_OAUTH_CLIENT_ID && process.env.GOOGLE_OAUTH_CLIENT_SECRET),
+  refreshTokenConfigured: Boolean(process.env.GOOGLE_OAUTH_REFRESH_TOKEN),
+  propertyConfigured: Boolean(PROPERTY_ID)
+}));
+
+app.get("/oauth2/start", (_req, res) => {
+  try {
+    const oauth = getOAuthClient();
+    const state = crypto.randomBytes(24).toString("hex");
+    pendingStates.set(state, Date.now());
+    for (const [key, created] of pendingStates) if (Date.now() - created > 10 * 60 * 1000) pendingStates.delete(key);
+    res.redirect(oauth.generateAuthUrl({ access_type:"offline", prompt:"consent", include_granted_scopes:true, scope:[OAUTH_SCOPE], state }));
+  } catch (error) { res.status(503).type("text").send(error.message); }
+});
+
+app.get("/oauth2/callback", async (req, res) => {
+  const state = String(req.query.state || ""), created = pendingStates.get(state);
+  pendingStates.delete(state);
+  if (!created || Date.now() - created > 10 * 60 * 1000) return res.status(400).type("text").send("Authorization session expired. Start again from /oauth2/start.");
+  if (req.query.error) return res.status(400).type("text").send("Google authorization was not completed: " + String(req.query.error));
+  try {
+    const oauth = getOAuthClient();
+    const { tokens } = await oauth.getToken(String(req.query.code || ""));
+    if (!tokens.refresh_token) return res.status(400).type("text").send("Google did not return a refresh token. Revoke this app's access and authorize again.");
+    res.setHeader("Cache-Control", "no-store");
+    res.type("html").send(`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Singa Analytics authorization</title></head><body style="font:16px Arial;max-width:760px;margin:40px auto;padding:0 18px;line-height:1.6"><h2>Google authorization successful</h2><p>Copy the refresh token below into Render as <b>GOOGLE_OAUTH_REFRESH_TOKEN</b>. Treat it like a password. Do not send it in chat or add it to GitHub.</p><textarea readonly style="width:100%;height:130px">${tokens.refresh_token}</textarea><p>After saving it in Render, close this page.</p></body></html>`);
+  } catch (error) { console.error("oauth_callback_error", error.message); res.status(500).type("text").send("Could not complete Google authorization. Check Render logs."); }
+});
 
 app.get("/api/overview", async (req, res) => {
   try {
-    const client = getClient();
-    if (!client) return res.status(503).json({ error: "analytics_not_configured", message: "Google Analytics service credentials have not been configured yet." });
-    const [report] = await client.runReport({
-      property: `properties/${PROPERTY_ID}`,
-      dateRanges: [dateRange(req)],
-      metrics: [{ name: "totalUsers" }, { name: "sessions" }, { name: "screenPageViews" }, { name: "eventCount" }]
-    });
+    const client = getAnalyticsClient();
+    if (!client) return res.status(503).json({ error:"analytics_not_configured", message:"Complete Google OAuth setup first." });
+    const [report] = await client.runReport({ property:`properties/${PROPERTY_ID}`, dateRanges:[dateRange(req)], metrics:[{name:"totalUsers"},{name:"sessions"},{name:"screenPageViews"},{name:"eventCount"}] });
     const values = report.rows?.[0]?.metricValues || [];
-    res.json({
-      range: dateRange(req),
-      users: Number(values[0]?.value || 0),
-      sessions: Number(values[1]?.value || 0),
-      pageViews: Number(values[2]?.value || 0),
-      events: Number(values[3]?.value || 0)
-    });
-  } catch (error) {
-    console.error("overview_error", error.message);
-    res.status(500).json({ error: "analytics_query_failed", message: error.message });
-  }
+    res.json({ range:dateRange(req), users:Number(values[0]?.value||0), sessions:Number(values[1]?.value||0), pageViews:Number(values[2]?.value||0), events:Number(values[3]?.value||0) });
+  } catch (error) { console.error("overview_error", error.message); res.status(500).json({error:"analytics_query_failed",message:error.message}); }
 });
 
 app.get("/api/tool-clicks", async (req, res) => {
   try {
-    const client = getClient();
-    if (!client) return res.status(503).json({ error: "analytics_not_configured", message: "Google Analytics service credentials have not been configured yet." });
-    const [report] = await client.runReport({
-      property: `properties/${PROPERTY_ID}`,
-      dateRanges: [dateRange(req)],
-      dimensions: [{ name: "eventName" }],
-      metrics: [{ name: "eventCount" }],
-      dimensionFilter: { filter: { fieldName: "eventName", stringFilter: { matchType: "EXACT", value: "click_tool" } } },
-      limit: 100
-    });
-    res.json({ rows: (report.rows || []).map(row => ({ event: row.dimensionValues?.[0]?.value || "click_tool", clicks: Number(row.metricValues?.[0]?.value || 0) })) });
-  } catch (error) {
-    console.error("tool_clicks_error", error.message);
-    res.status(500).json({ error: "analytics_query_failed", message: error.message });
-  }
+    const client = getAnalyticsClient();
+    if (!client) return res.status(503).json({error:"analytics_not_configured",message:"Complete Google OAuth setup first."});
+    const [report] = await client.runReport({ property:`properties/${PROPERTY_ID}`, dateRanges:[dateRange(req)], dimensions:[{name:"eventName"}], metrics:[{name:"eventCount"}], dimensionFilter:{filter:{fieldName:"eventName",stringFilter:{matchType:"EXACT",value:"click_tool"}}}, limit:100 });
+    res.json({rows:(report.rows||[]).map(row=>({event:row.dimensionValues?.[0]?.value||"click_tool",clicks:Number(row.metricValues?.[0]?.value||0)}))});
+  } catch (error) { console.error("tool_clicks_error",error.message); res.status(500).json({error:"analytics_query_failed",message:error.message}); }
 });
-
-app.listen(PORT, "0.0.0.0", () => console.log(`Singa Analytics API listening on ${PORT}`));
+app.listen(PORT,"0.0.0.0",()=>console.log(`Singa Analytics API listening on ${PORT}`));
