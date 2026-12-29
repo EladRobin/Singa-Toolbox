@@ -41,13 +41,47 @@ footer{margin-top:30px;color:var(--muted);font-size:.82rem;text-align:center}
   <div class="actions"><a class="btn" href="https://analytics.google.com/analytics/web/#/a416397691p569558172/reports/intelligenthome" target="_blank" rel="noopener noreferrer">פתיחת Google Analytics ↗</a><a class="btn secondary" href="https://analytics.google.com/analytics/web/#/a416397691p569558172/reports/realtime" target="_blank" rel="noopener noreferrer">נתוני זמן אמת</a></div>
 </section>
 <div class="grid" aria-label="מדדי האתר">
-  <article class="card"><div class="card-top"><span>כניסות לאתר</span><span class="ico">👥</span></div><div class="value">—</div><div class="hint">יוצג לאחר חיבור מאובטח ל־GA4</div></article>
-  <article class="card"><div class="card-top"><span>צפיות בדפים</span><span class="ico">👁️</span></div><div class="value">—</div><div class="hint">יוצג לאחר חיבור מאובטח ל־GA4</div></article>
-  <article class="card"><div class="card-top"><span>לחיצות על כלים</span><span class="ico">🖱️</span></div><div class="value">—</div><div class="hint">אירוע click_tool</div></article>
-  <article class="card"><div class="card-top"><span>כלי מוביל</span><span class="ico">🏆</span></div><div class="value">—</div><div class="hint">לפי מספר לחיצות</div></article>
+  <article class="card"><div class="card-top"><span>כניסות לאתר</span><span class="ico">👥</span></div><div class="value" id="users">—</div><div class="hint">משתמשים בטווח שנבחר</div></article>
+  <article class="card"><div class="card-top"><span>צפיות בדפים</span><span class="ico">👁️</span></div><div class="value" id="sessions">—</div><div class="hint">ביקורים בטווח שנבחר</div></article>
+  <article class="card"><div class="card-top"><span>לחיצות על כלים</span><span class="ico">🖱️</span></div><div class="value" id="pageViews">—</div><div class="hint">צפיות בדפים בטווח שנבחר</div></article>
+  <article class="card"><div class="card-top"><span>כלי מוביל</span><span class="ico">🏆</span></div><div class="value" id="events">—</div><div class="hint">כל האירועים שנמדדו בטווח שנבחר</div></article>
 </div>
-<div class="notice"><div aria-hidden="true">🔐</div><div><strong>השלב הבא: חיבור נתונים מאובטח</strong><p>העמוד והממשק מוכנים. כדי להציג כאן נתונים אמיתיים, צריך להוסיף שירות צד־שרת שיקרא את GA4 Data API בהרשאה מאובטחת. לא נכניס מפתחות או סודות לתוך קוד הדפדפן, ולא נציג מספרים מדומים.</p></div></div>
-<section class="section"><h3>מה יופיע כאן לאחר החיבור?</h3><p>מגמת ביקורים לפי ימים, צפיות בדפים, הכלים הנלחצים ביותר, חלוקה לפי קטגוריות וטווח תאריכים לבחירה.</p></section>
+<section class="card" style="min-height:0;margin:18px 0">
+<div class="card-top"><strong>טווח נתונים</strong><span class="hint" id="status">מתחבר ל־Google Analytics…</span></div>
+<div class="actions" style="margin-top:12px">
+<button class="btn" data-range="7daysAgo">7 ימים</button><button class="btn secondary" data-range="30daysAgo">30 ימים</button><button class="btn secondary" data-range="90daysAgo">90 ימים</button>
+</div></section>
+<div class="notice" id="notice"><div aria-hidden="true">🔐</div><div><strong>החיבור המאובטח הוקם</strong><p>השירות מחובר ל־GA4 דרך צד־שרת. נדרש להגדיר את חשבון השירות כדי להתחיל להציג נתונים.</p></div></div>
+<section class="section"><h3>הנתונים שלך</h3><p>המדדים נטענים ישירות מנכס GA4. נתוני שמות הכלים והקטגוריות יתווספו לאחר רישום הפרמטרים המותאמים ב־Google Analytics.</p></section>
+<script>
+const API="https://singa-analytics-api.onrender.com";
+let range="30daysAgo";
+const fmt=n=>Number(n||0).toLocaleString("he-IL");
+async function load(){
+ const status=document.getElementById("status");status.textContent="טוען נתונים…";
+ try{
+  const r=await fetch(API+"/api/overview?startDate="+encodeURIComponent(range));
+  const data=await r.json();
+  if(!r.ok) throw new Error(data.message||data.error||"שגיאה בטעינת הנתונים");
+  document.getElementById("users").textContent=fmt(data.users);
+  document.getElementById("sessions").textContent=fmt(data.sessions);
+  document.getElementById("pageViews").textContent=fmt(data.pageViews);
+  document.getElementById("events").textContent=fmt(data.events);
+  status.textContent="עודכן בהצלחה";
+  document.getElementById("notice").hidden=true;
+ }catch(e){
+  status.textContent="ממתין להגדרת הרשאות";
+  document.getElementById("notice").hidden=false;
+  document.querySelector("#notice p").textContent=e.message+". יש להשלים את הגדרת חשבון השירות ב־Render.";
+ }
+}
+document.querySelectorAll("[data-range]").forEach(b=>b.addEventListener("click",()=>{
+ range=b.dataset.range;
+ document.querySelectorAll("[data-range]").forEach(x=>x.className=x===b?"btn":"btn secondary");
+ load();
+}));
+load();
+</script>
 <footer>Singa Toolbox · Singa Analytics</footer>
 </main>
 </body>
