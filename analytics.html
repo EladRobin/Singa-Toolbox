@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1d4e89">
+<title>Singa Analytics | ניתוח נתוני האתר</title>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#f2f6fb;--surface:#fff;--ink:#14263f;--muted:#64748b;--line:#d8e2ef;--blue:#1d4e89;--cyan:#29a9e0;--soft:#e7f1fb}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Heebo,Arial,sans-serif;min-height:100vh}
+main{max-width:1050px;margin:auto;padding:26px 20px 60px}
+header{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:24px}
+.brand{display:flex;align-items:center;gap:13px}.logo{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;background:linear-gradient(135deg,var(--blue),var(--cyan));color:#fff;font-size:25px;box-shadow:0 7px 18px #1d4e892c}
+h1{font-size:1.65rem;line-height:1.2;margin:0;font-weight:800}.sub{margin:4px 0 0;color:var(--muted)}
+a.back{color:var(--blue);font-weight:700;text-decoration:none;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:9px 15px}
+.hero{padding:27px;border-radius:23px;color:#fff;background:linear-gradient(120deg,#17365f,#1d4e89 58%,#29a9e0);box-shadow:0 12px 28px #1d4e8928;margin-bottom:20px}
+.kicker{font-size:.82rem;opacity:.85;font-weight:700}.hero h2{font-size:1.8rem;margin:6px 0}.hero p{margin:0;max-width:680px;color:#eaf5ff}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:18px 0}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:19px;min-height:125px;box-shadow:0 4px 14px #14263f08}
+.card-top{display:flex;align-items:center;justify-content:space-between;color:var(--muted);font-weight:600}.ico{width:37px;height:37px;border-radius:12px;background:var(--soft);display:grid;place-items:center;font-size:19px}
+.value{font-size:1.85rem;font-weight:800;margin-top:10px;color:var(--ink)}.hint{font-size:.83rem;color:var(--muted)}
+.notice{display:flex;gap:13px;align-items:flex-start;padding:17px 18px;background:#fff9e9;border:1px solid #f0dfb3;border-radius:16px;color:#634b16;margin:18px 0}
+.notice strong{display:block;margin-bottom:3px}.notice p{margin:0;font-size:.92rem}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;font:inherit;font-weight:700;padding:11px 18px;border-radius:999px;background:var(--blue);color:white}.btn.secondary{background:var(--surface);border:1px solid var(--line);color:var(--blue)}
+.section{margin-top:24px}.section h3{margin:0 0 10px;font-size:1.15rem}.section p{margin:0;color:var(--muted)}
+footer{margin-top:30px;color:var(--muted);font-size:.82rem;text-align:center}
+@media(max-width:600px){main{padding:18px 14px 45px}.hero{padding:22px}.hero h2{font-size:1.45rem}.grid{grid-template-columns:1fr;gap:10px}h1{font-size:1.4rem}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="brand"><div class="logo" aria-hidden="true">📊</div><div><h1>Singa Analytics</h1><p class="sub">מרכז נתוני השימוש של Singa Toolbox</p></div></div>
+  <a class="back" href="index.html">← חזרה ל־Singa Toolbox</a>
+</header>
+<section class="hero">
+  <div class="kicker">WEBSITE INSIGHTS</div>
+  <h2>מכירים את השימוש בכלים</h2>
+  <p>כאן ירוכזו נתוני הכניסות, הפעילות והכלים הפופולריים באתר, בממשק אחד ונוח.</p>
+  <div class="actions"><a class="btn" href="https://analytics.google.com/analytics/web/#/a416397691p569558172/reports/intelligenthome" target="_blank" rel="noopener noreferrer">פתיחת Google Analytics ↗</a><a class="btn secondary" href="https://analytics.google.com/analytics/web/#/a416397691p569558172/reports/realtime" target="_blank" rel="noopener noreferrer">נתוני זמן אמת</a></div>
+</section>
+<div class="grid" aria-label="מדדי האתר">
+  <article class="card"><div class="card-top"><span>כניסות לאתר</span><span class="ico">👥</span></div><div class="value">—</div><div class="hint">יוצג לאחר חיבור מאובטח ל־GA4</div></article>
+  <article class="card"><div class="card-top"><span>צפיות בדפים</span><span class="ico">👁️</span></div><div class="value">—</div><div class="hint">יוצג לאחר חיבור מאובטח ל־GA4</div></article>
+  <article class="card"><div class="card-top"><span>לחיצות על כלים</span><span class="ico">🖱️</span></div><div class="value">—</div><div class="hint">אירוע click_tool</div></article>
+  <article class="card"><div class="card-top"><span>כלי מוביל</span><span class="ico">🏆</span></div><div class="value">—</div><div class="hint">לפי מספר לחיצות</div></article>
+</div>
+<div class="notice"><div aria-hidden="true">🔐</div><div><strong>השלב הבא: חיבור נתונים מאובטח</strong><p>העמוד והממשק מוכנים. כדי להציג כאן נתונים אמיתיים, צריך להוסיף שירות צד־שרת שיקרא את GA4 Data API בהרשאה מאובטחת. לא נכניס מפתחות או סודות לתוך קוד הדפדפן, ולא נציג מספרים מדומים.</p></div></div>
+<section class="section"><h3>מה יופיע כאן לאחר החיבור?</h3><p>מגמת ביקורים לפי ימים, צפיות בדפים, הכלים הנלחצים ביותר, חלוקה לפי קטגוריות וטווח תאריכים לבחירה.</p></section>
+<footer>Singa Toolbox · Singa Analytics</footer>
+</main>
+</body>
+</html>
