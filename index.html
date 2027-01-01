@@ -91,7 +91,7 @@ h2{font-size:1.3rem;margin:0}
 .icon{width:46px;height:46px;border-radius:12px;background:var(--soft);border:1px solid var(--line);display:grid;place-items:center;font-size:1.5rem}
 .badges{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 .badge{font-size:.78rem;font-weight:500;padding:3px 10px;border-radius:999px;background:var(--soon);color:var(--muted)}
-.badge.login{background:var(--soft);color:var(--accent)}
+.badge.login{background:var(--soft);color:var(--accent)}.badge.trial{background:#fff1d6;color:#8a5200;border:1px solid #f0d39b}
 .name{font-weight:700;font-size:1.12rem}
 .desc{color:var(--muted);font-size:.94rem;flex:1}
 .open{color:var(--accent);font-weight:700;font-size:.95rem}
@@ -432,14 +432,14 @@ const TOOLS = [
   { title:"איתור מייל מורה", desc:"מצאו כתובת מייל של מורה במהירות.", icon:"🔎", cat:"מייל", url:"https://script.google.com/macros/s/AKfycbzD_HwcDUzGrkSlVubzYZ45f7RdWPPERSR_4i_M_iLsw-KSr6a1-BTZULc2UVQelmds/exec" },
   { title:"מחולל חתימות למייל", desc:"חתימה מעוצבת בסגנון אורט סינגאלובסקי, עם העתקה ל-Gmail או Outlook.", icon:"✍️", cat:"מייל", url:"https://nicknamecreateort.onrender.com/" },
   { title:"מחולל הערכות מילוליות", desc:"הקלידו שם ותכונות, וההערכה תיכתב בלשון הנכונה אוטומטית.", icon:"📝", cat:"הערכות", url:"https://strengths-first.onrender.com/" },
-  { title:"מכתבים מהנהלת בית הספר", desc:"הגישו בקשה למכתב. המנהל מאשר וחותם דיגיטלית.", icon:"✉️", cat:"מכתבים", url:"https://letter-30tz.onrender.com/", login:true },
-  { title:"תורנויות מורים", desc:"הגדרת אילוצים ושיבוץ חודשי של תורנויות.", icon:"🗓️", cat:"תורנויות", url:"https://breakwatch.onrender.com/" },
+  { title:"מכתבים מהנהלת בית הספר", desc:"הגישו בקשה למכתב. המנהל מאשר וחותם דיגיטלית.", icon:"✉️", cat:"מכתבים", url:"https://letter-30tz.onrender.com/", login:true, trial:true },
+  { title:"תורנויות מורים", desc:"הגדרת אילוצים ושיבוץ חודשי של תורנויות.", icon:"🗓️", cat:"תורנויות", url:"https://breakwatch.onrender.com/", trial:true },
   { title:"לוח דרושים להתנדבויות בית ספריות", desc:"פרסום והצטרפות להתנדבויות ויוזמות בית ספריות.", icon:"📌", cat:"דרושים", url:"https://singal-jobs.onrender.com/Singal-Jobs.html" },
   { title:"טלפונים ויצירת קשר", desc:"איתור פרטי קשר ומספרי טלפון של צוות בית הספר.", icon:"📞", cat:"צוות", url:"https://dialy-tz5r.onrender.com/" },
   { title:"Atlas", desc:"ניהול שטחי הנדל״ן והארגון, כולל חלוקת המשרדים ומעקב אחר העובדים היושבים בכל משרד.", icon:"📚", cat:"אתרים", url:"https://atlas-lmsb.onrender.com/" },
   { title:"computerRoom", desc:"כניסה למערכת computerRoom.", icon:"🧩", cat:"אתרים", url:"https://pixel-igmi.onrender.com/#" },
-  { title:"מת״מ", desc:"דף הבית של האתר. הכניסה דרך חשבון ה-Google של אורט.", icon:"🌐", cat:"אתרים", url:"https://sites.google.com/ort.edu.gov.il/matmortsingalovski/%D7%91%D7%99%D7%AA" },
-  { title:"אישורי כניסה לרכב", desc:"הגשת בקשות לאישור כניסת רכבים לבית הספר.", icon:"🚗", cat:"אישורים", url:"https://guard-duhg.onrender.com/#form" },
+  { title:"מת״מ", desc:"דף הבית של האתר. הכניסה דרך חשבון ה-Google של אורט.", icon:"🌐", cat:"אתרים", url:"https://sites.google.com/ort.edu.gov.il/matmortsingalovski/%D7%91%D7%99%D7%AA", trial:true },
+  { title:"אישורי כניסה לרכב", desc:"הגשת בקשות לאישור כניסת רכבים לבית הספר.", icon:"🚗", cat:"אישורים", url:"https://guard-duhg.onrender.com/#form", trial:true },
   { title:"דף ייעול ושיפור", desc:"משתפים רעיונות, הצעות ודרכים לשיפור וייעול העבודה בבית הספר.", icon:"💡", cat:"שיפור וייעול", url:"https://script.google.com/macros/s/AKfycbwUvVvXag5aPHTSPvSCKvJOupnWq5cVrp8UypSbIIXLoKmBbWd7UeR16iMtPC7zfFTx/exec", featured:false },
   { title:"HRDesk", desc:"מערכת לניהול וייעול תהליך קליטת עובדים חדשים בבית הספר.", icon:"🧑‍💼", cat:"משאבי אנוש", url:"https://script.google.com/a/macros/ort.edu.gov.il/s/AKfycbybJdkwPc84xqY_y9JdJyB3Zl6Ml2EsAv2d08BJdcStBWQ4GeGAE1SYbNLNnQwWwOFY/exec", featured:false },
   { title:"Safe Read", desc:"כניסה למערכת Safe Read.", icon:"🛡️", cat:"אתרים", url:"https://safe-read.onrender.com/" },
@@ -556,6 +556,7 @@ function renderCards(){
     const bd=el.querySelector(".badges");
     if(t.login){const l=document.createElement("span");l.className="badge login";l.textContent="נדרשת התחברות";bd.appendChild(l)}
     const b=document.createElement("span");b.className="badge";b.textContent=t.url?t.cat:"בקרוב";bd.appendChild(b);
+    if(t.trial){const trial=document.createElement("span");trial.className="badge trial";trial.textContent="בהרצה בתקופת ניסיון";bd.appendChild(trial)}
     el.querySelector(".name").textContent=t.title;
     el.querySelector(".desc").textContent=t.desc;
     el.querySelector(".open").textContent=t.url?"פתיחת הכלי ‹":"";
